@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta name="saeg-build" content="v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19">
+<meta name="saeg-build" content="v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE">
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Territory Intelligence Engine — RC4.34</title>
@@ -12,7 +12,7 @@
 const RUNTIME=Object.freeze({
   schema:'TI_RUNTIME_CONTRACT_V2',
   uiVersion:'RC4.34',
-  buildId:'v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19',
+  buildId:'v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',
   dayAuthority:'V92123_MODE_AWARE_DAY_AUTHORITY',
   weeklyAuthority:'RC4.20_CANONICAL_WEEKLY_GEOGRAPHY',
   capabilities:Object.freeze({
@@ -20,7 +20,7 @@ const RUNTIME=Object.freeze({
     dayScheduler:'COMPONENT_LEVEL_DAY_GEOGRAPHY_V2',
     weeklySolver:'CANONICAL_WEEKLY_GEOGRAPHY_FIXED_POINT_V2',
     fteEngine:'POST_FTE_HARD_CAPACITY_DAY_AUTHORITY_V2',
-    scenarioRecovery:'IDEMPOTENT_WRAPPER_CHAIN_V2',
+    scenarioRecovery:'IDEMPOTENT_WRAPPER_CHAIN_V2',finalScheduleAuthority:'REVISIONED_PARITY_AUTOHEAL_V1',
     exportSchema:'TERRITORY_RESULTS_STANDALONE_V2'
   })
 });
@@ -945,6 +945,8 @@ html,body{max-width:100%;overflow-x:hidden}
 .portfolio-legend-item small{font-size:10px;color:#65748b;display:block;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .owner-stat-popup{background:#f5f8ff;border:1px solid #dbe6fb;border-radius:10px;padding:7px 8px;margin:6px 0;font-size:12px}
 .owner-stat-popup b{color:#173b73}
+/* B39 compact outlet popup: retain in-place marker selection and show only decision-useful outlet fields. */
+.owner-stat-popup{min-width:230px}
 .t-section.slim-note{background:#f8fbff}
 @media(max-width:1500px){.territory-v60 .t-workbench{grid-template-columns:minmax(0,1fr) 270px}.territory-v60 #editorMap{height:640px}.portfolio-map-legend{max-height:102px}}
 @media(max-width:1180px){.territory-v60 .t-workbench{grid-template-columns:1fr}.portfolio-map-legend{max-height:145px}}
@@ -1518,6 +1520,12 @@ body.v813-compact-nav #page-results .v815-classic-tabs{position:static!important
 </style>
 <!-- TI-SECTION-END TI-SEC-006 -->
 
+
+<style id="b401-viewport-stability">
+/* B40.1 UX-only patch: keep manual-map viewport stable without changing B40 business/FTE authority. */
+#tab-editor #territoryStatusBanner{display:block!important;min-height:38px;visibility:hidden;}
+#tab-editor #territoryStatusBanner.show{visibility:visible;}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -2330,13 +2338,13 @@ function bindOptimizationControls(){
 /* TI-CORE-FRAGMENT TI-CORE-0122 | MODULE M03_CONFIG_STATE_UTILS | SYMBOL clonePlain | ORIGINAL-ORDER 122 | FINAL-AUTHORITIES clonePlain */
 function clonePlain(x){return x==null?x:JSON.parse(JSON.stringify(x,(k,v)=>(k==='_daySatelliteRecord'||k==='_daySatelliteRecords')?undefined:v))}
 /* TI-CORE-FRAGMENT TI-CORE-0123 | MODULE M07_TERRITORY_LIFECYCLE | SYMBOL saveTerritoryScenario | ORIGINAL-ORDER 123 | FINAL-AUTHORITIES saveTerritoryScenario */
-function saveTerritoryScenario(mode,execution){const rs=ensureTerritoryRunState(),key=`${mode}_${++rs.counter}_${Date.now()}`;const f=ensureFTEState(),routeEvidence=f.routes||null;rs.scenarios[key]={key,mode,label:territoryModeLabel(mode),execution,scopeType:selectedScopeType(),createdAt:new Date().toISOString(),rows:state.editor?.rows||[],territorySummary:state.editor?.territorySummary||{},autoMode:state.editor?.autoMode||'',fteRoutes:routeEvidence,ftePerformance:{...(f.performance||{})},repairProfile:selectedRepairProfile()};rs.activeKey=key;refreshTerritoryScenarioSelect();updateActiveScenarioUI();return key}
+function saveTerritoryScenario(mode,execution){const rs=ensureTerritoryRunState(),key=`${mode}_${++rs.counter}_${Date.now()}`;const f=ensureFTEState(),routeEvidence=f.routes||null;rs.scenarios[key]={key,mode,label:territoryModeLabel(mode),execution,scopeType:selectedScopeType(),createdAt:new Date().toISOString(),rows:clonePlain(state.editor?.rows||[]),territorySummary:clonePlain(state.editor?.territorySummary||{}),autoMode:state.editor?.autoMode||'',fteRoutes:clonePlain(routeEvidence),ftePerformance:clonePlain(f.performance||{}),repairProfile:selectedRepairProfile(),snapshotStorage:'DETACHED_IMMUTABLE_CLONE'};rs.activeKey=key;refreshTerritoryScenarioSelect();updateActiveScenarioUI();return key}
 /* TI-CORE-FRAGMENT TI-CORE-0124 | MODULE M07_TERRITORY_LIFECYCLE | SYMBOL refreshTerritoryScenarioSelect | ORIGINAL-ORDER 124 | FINAL-AUTHORITIES refreshTerritoryScenarioSelect */
 function refreshTerritoryScenarioSelect(){const rs=ensureTerritoryRunState(),el=$('#optScenarioSelect');if(!el)return;const list=Object.values(rs.scenarios).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));el.innerHTML='<option value="">Latest active result</option>'+list.map(s=>`<option value="${esc(s.key)}">${esc(s.label)} • ${esc(s.scopeType)} • ${new Date(s.createdAt).toLocaleTimeString('id-ID')}</option>`).join('');if(rs.activeKey)el.value=rs.activeKey}
 /* TI-CORE-FRAGMENT TI-CORE-0125 | MODULE M07_TERRITORY_LIFECYCLE | SYMBOL updateActiveScenarioUI | ORIGINAL-ORDER 125 | FINAL-AUTHORITIES updateActiveScenarioUI */
 function updateActiveScenarioUI(){const rs=ensureTerritoryRunState(),s=rs.scenarios[rs.activeKey],mode=selectedOptimizationMode();if($('#optActiveModeBadge'))$('#optActiveModeBadge').textContent=s?.label||territoryModeLabel(mode);if($('#optActiveScenarioNote'))$('#optActiveScenarioNote').textContent=s?`${s.scopeType} • ${s.execution} • ${new Date(s.createdAt).toLocaleString('id-ID')}`:'Belum ada scenario tersimpan.'}
 /* TI-CORE-FRAGMENT TI-CORE-0126 | MODULE M07_TERRITORY_LIFECYCLE | SYMBOL activateTerritoryScenario | ORIGINAL-ORDER 126 | FINAL-AUTHORITIES activateTerritoryScenario */
-function activateTerritoryScenario(key){const rs=ensureTerritoryRunState(),s=rs.scenarios[key];if(!s||!state.editor)return;state.editor.rows=s.rows||[];state.editor.territorySummary=s.territorySummary||{};state.editor.autoMode=s.autoMode;state.editor.autoProcessed=true;const f=ensureFTEState();f.routes=s.fteRoutes||null;f.performance={...(s.ftePerformance||{})};rs.activeKey=key;rs.selectedMode=s.mode;const radio=document.querySelector(`input[name="optMode"][value="${s.mode}"]`);if(radio){radio.checked=true;$$('#optModePanel .opt-mode-card').forEach(x=>x.classList.toggle('active',x.dataset.mode===s.mode))}refreshTerritoryScenarioSelect();updateActiveScenarioUI();populateEditorControls();renderEditorSidebarSafe();if(state.editorMap)drawEditorMap(true);if(f.routes){populateFTEFilters();renderFTE()}setTerritoryStatus('good',`✅ Scenario aktif: <b>${esc(s.label)}</b> • ${esc(s.scopeType)}. Matrix dan page FTE sudah memakai snapshot yang sama.`)}
+function activateTerritoryScenario(key){const rs=ensureTerritoryRunState(),s=rs.scenarios[key];if(!s||!state.editor)return;state.editor.rows=clonePlain(s.rows||[]);state.editor.territorySummary=clonePlain(s.territorySummary||{});state.editor.autoMode=s.autoMode;state.editor.autoProcessed=true;const f=ensureFTEState();f.routes=clonePlain(s.fteRoutes||null);f.performance=clonePlain(s.ftePerformance||{});rs.activeKey=key;rs.selectedMode=s.mode;const radio=document.querySelector(`input[name="optMode"][value="${s.mode}"]`);if(radio){radio.checked=true;$$('#optModePanel .opt-mode-card').forEach(x=>x.classList.toggle('active',x.dataset.mode===s.mode))}refreshTerritoryScenarioSelect();updateActiveScenarioUI();populateEditorControls();renderEditorSidebarSafe();if(state.editorMap)drawEditorMap(true);if(f.routes){populateFTEFilters();renderFTE()}setTerritoryStatus('good',`✅ Scenario aktif: <b>${esc(s.label)}</b> • ${esc(s.scopeType)}. Matrix dan page FTE sudah memakai snapshot yang sama.`)}
 
 /* TI-CORE-FRAGMENT TI-CORE-0127 | MODULE M12_FTE_ENGINE | SYMBOL openFTEDetail | ORIGINAL-ORDER 127 | FINAL-AUTHORITIES openFTEDetail */
 function openFTEDetail(){const t=$('.tab[data-tab="fte"]');t?.click();setTimeout(()=>ensureLatestFTEForDetail(),50)}
@@ -2399,7 +2407,7 @@ async function runValidationStage(force=false,autoRepair=true,repairProfile=sele
 function applyFTERepairToTerritory(){
  const f=ensureFTEState(),ed=state.editor;if(!f.routes?.finalRows||!ed)return 0;
  const before=Object.fromEntries((ed.rows||[]).map(r=>[String(r.outletCode),[r.finalPortfolio,r.finalOwnerCode,r.routeDay,r.cycle].join('|')]));
- ed.rows=f.routes.finalRows.map(x=>({...x}));if(state.result)state.result.rows=ed.rows;
+ ed.rows=f.routes.finalRows.map(x=>({...x}));if(state.result)state.result.rows=ed.rows.map(x=>({...x}));
  let n=0;for(const r of ed.rows){const after=[r.finalPortfolio,r.finalOwnerCode,r.routeDay,r.cycle].join('|');if(before[String(r.outletCode)]!==after)n++}
  const finalCells=typeof weeklyDailyCells==='function'?weeklyDailyCells(ed.rows).filter(c=>String(c.type||'').toUpperCase()==='B2C'):[],finalTotals=finalCells.map(c=>num(c.total)),finalSummary=ed.territorySummary??={};
  finalSummary.finalMaxWeekDay=finalTotals.length?Math.max(...finalTotals):0;finalSummary.finalMinWeekDay=finalTotals.length?Math.min(...finalTotals):0;finalSummary.finalAvgWeekDay=finalTotals.length?sum(finalTotals)/finalTotals.length:0;finalSummary.hardCapUnresolved=finalCells.filter(c=>num(c.total)>40).length;finalSummary.m2ToM4Count=ed.rows.filter(r=>String(r.finalType||'').toUpperCase()==='B2C'&&cycleBaseType(r.cycle,r.finalFrequency)==='M4').length;finalSummary.postFTEHardCapacityClosure={...(f.routes.hardCapacityClosure||{})};
@@ -2577,7 +2585,7 @@ function drawEditorMap(shouldFit=false){
   if(state.editorLayer)state.editorMap.removeLayer(state.editorLayer);if(state.editorHull)state.editorMap.removeLayer(state.editorHull);
   state.editorLayer=L.featureGroup();state.editorHull=L.layerGroup();
   const mode=editorCurrentColorMode(),ents=entityRowsEditor(),allVisible=editorVisibleRows(),displayMap=editorDisplayCoordMap(allVisible);
-  for(const ent of ents){for(const x of ent.rows){const selected=ed.selected.has(x.outletCode),rk=editorRouteKey(x),c=mode==='route'?routeCycleColor(rk):colorFor((x.finalPortfolio||x.finalOwnerCode||x.finalOwnerName||'UNMAPPED')),pos=displayMap[x.outletCode]||[x.lat,x.lon],shifted=pos[0]!==x.lat||pos[1]!==x.lon;const m=L.circleMarker(pos,{radius:selected?7.8:5.2,color:selected?'#ffd35c':'#fff',weight:selected?3:1,fillColor:c,fillOpacity:selected?.97:.9});m.on('click',()=>{if(ed.mode==='lasso'||ed.mode==='box')return;if(ed.selected.has(x.outletCode))ed.selected.delete(x.outletCode);else ed.selected.add(x.outletCode);drawEditorMap(false)});const ps=editorPortfolioStats(x.finalPortfolio||'UNMAPPED');m.bindPopup(`<strong>${esc(x.outletName||x.outletCode)}</strong><br>${esc(x.outletCode)} • ${esc(x.kecamatan||'No kec')}<div class="owner-stat-popup"><b>Sales/Portfolio Summary</b><br>${esc(x.finalPortfolio)} — ${esc(x.finalOwnerName||x.finalOwnerCode||'-')}<br>${fmt(ps.cb)} CB • ${fmtJt(ps.oms)} OMS • Max/day ${fmt(ps.maxDay)}${ps.over40?` • ⚠ ${fmt(ps.over40)} day&gt;40`:''}</div><b>Type/Freq:</b> ${esc(x.finalType)} / ${esc(x.finalFrequency)}<br><b>Hari-Cycle:</b> ${esc(editorRouteLabel(x))}<br><b>Sequence:</b> ${esc(x.routeSeq||'-')}<br><b>Outlet OMS:</b> ${fmtJt(x.avgOms)}<br><b>Geo:</b> ${rowUsesGeoFallback(x)?'Fallback/estimated':'Exact'}${shifted?' • display offset only':''}<br><b>Reason:</b> ${esc(x.reasonCode||x.manualReason||'-')}`);m.addTo(state.editorLayer)}}
+  for(const ent of ents){for(const x of ent.rows){const selected=ed.selected.has(x.outletCode),rk=editorRouteKey(x),c=mode==='route'?routeCycleColor(rk):colorFor((x.finalPortfolio||x.finalOwnerCode||x.finalOwnerName||'UNMAPPED')),pos=displayMap[x.outletCode]||[x.lat,x.lon],shifted=pos[0]!==x.lat||pos[1]!==x.lon;const m=L.circleMarker(pos,{radius:selected?7.8:5.2,color:selected?'#ffd35c':'#fff',weight:selected?3:1,fillColor:c,fillOpacity:selected?.97:.9});m.on('click',()=>{if(ed.mode==='lasso'||ed.mode==='box')return;const nextSelected=!ed.selected.has(x.outletCode);if(nextSelected)ed.selected.add(x.outletCode);else ed.selected.delete(x.outletCode);try{if(typeof m.setIcon==='function'&&typeof v862CycleIcon==='function')m.setIcon(v862CycleIcon(x,c,nextSelected));else if(typeof m.setStyle==='function')m.setStyle({radius:nextSelected?7.8:5.2,color:nextSelected?'#ffd35c':'#fff',weight:nextSelected?3:1,fillColor:c,fillOpacity:nextSelected?.97:.9})}catch(_e){}try{renderEditorSidebar()}catch(_e){}setTimeout(()=>{try{m.openPopup()}catch(_e){}},0)});const ps=editorPortfolioStats(x.finalPortfolio||'UNMAPPED');m.bindPopup(`<strong>${esc(x.outletName||x.outletCode)}</strong><br>${esc(x.outletCode)} • ${esc(x.kecamatan||'No kec')}<div class="owner-stat-popup"><b>Assigned Salesman:</b> ${esc(x.finalOwnerName||x.finalOwnerCode||'Unassigned')}<br><b>Sales Portfolio:</b> ${esc(x.finalPortfolio||'UNMAPPED')}<br><b>Portfolio Load:</b> ${fmt(ps.cb)} CB • ${fmtJt(ps.oms)} OMS</div><b>Type/Freq:</b> ${esc(x.finalType)} / ${esc(x.finalFrequency)}<br><b>Hari-Cycle:</b> ${esc(editorRouteLabel(x))}<br><b>Outlet OMS:</b> ${fmtJt(x.avgOms)}`);m.addTo(state.editorLayer)}}
   state.editorLayer.addTo(state.editorMap);renderEditorSidebar();if(shouldFit)fitEditorMap();
 }
 /* TI-CORE-FRAGMENT TI-CORE-0169 | MODULE M01_UI_SHELL_DESIGN | SYMBOL fitEditorMap | ORIGINAL-ORDER 169 | FINAL-AUTHORITIES fitEditorMap */
@@ -2819,11 +2827,12 @@ function syncActiveScenarioFromCurrentState(note='LATEST TERRITORY UPDATE'){
     const s=rs?.scenarios?.[rs.activeKey];
     if(!s||!state.editor)return false;
     const f=ensureFTEState();
-    s.rows=state.editor.rows||[];
-    s.territorySummary=state.editor.territorySummary||{};
+    s.rows=clonePlain(state.editor.rows||[]);
+    s.territorySummary=clonePlain(state.editor.territorySummary||{});
     s.autoMode=state.editor.autoMode||s.autoMode||'';
-    s.fteRoutes=f.routes||null;
-    s.ftePerformance={...(f.performance||{})};
+    s.fteRoutes=clonePlain(f.routes||null);
+    s.ftePerformance=clonePlain(f.performance||{});
+    s.snapshotStorage='DETACHED_IMMUTABLE_CLONE';
     s.updatedAt=new Date().toISOString();
     s.latestUpdateNote=note;
     updateActiveScenarioUI?.();
@@ -2923,17 +2932,27 @@ async function ensureLatestFTEForDetail(){
 
 /* TI-CORE-FRAGMENT TI-CORE-0199 | MODULE M12_FTE_ENGINE | SYMBOL refreshAffectedFTEAfterManualEdit | ORIGINAL-ORDER 199 | FINAL-AUTHORITIES refreshAffectedFTEAfterManualEdit */
 async function refreshAffectedFTEAfterManualEdit(keys){
-  const f=ensureFTEState(),list=uniq(keys).filter(Boolean);
-  if(!f.lookups||!Object.keys(f.depots||{}).length){setTerritoryStatus('warn','✅ Territory dan matrix sudah berubah. FTE belum dihitung ulang karena Historical FTE/Titik Depo belum siap.');return}
+  const f=ensureFTEState(),list=uniq(keys).filter(Boolean),dirty=list.length?list:['ALL'];
+  const markStale=(reason)=>{
+    f.dirtyKeys=new Set(dirty);f.scheduleStatus='STALE';f.scheduleStaleReason=String(reason||'FTE_REFRESH_PENDING');
+    if(f.routes){f.routes.lastSuccessfulSyncedAt=f.routes.syncedAt||f.routes.lastSuccessfulSyncedAt||null;f.routes.syncedAt=null;f.routes.scheduleStatus='STALE';f.routes.staleReason=f.scheduleStaleReason}
+  };
+  if(!f.lookups||!Object.keys(f.depots||{}).length){markStale('Historical FTE / depot point belum tersedia');setTerritoryStatus('warn','✅ Territory dan matrix sudah berubah. FTE ditandai STALE karena Historical FTE/Titik Depo belum siap.');return{skipped:true,reason:'Historical FTE / depot point belum tersedia'}}
   setTerritoryStatus('good',`⏳ Territory dan matrix sudah berubah. Menghitung ulang ${fmt(list.length)} route FTE terdampak…`);
   try{
     for(const key of list){const cut=key.indexOf('|');if(cut<1)continue;f.selectedSales=key.slice(0,cut);f.selectedDay=key.slice(cut+1);await computeFTERoutes({force:true,scope:'selected',seamless:true,autoRepair:false})}
-    f.dirtyKeys=new Set();if(f.routes){f.routes.signature=fteRouteSignature();f.routes.source='LATEST MANUAL/LASSO TERRITORY';f.routes.syncedAt=new Date().toISOString()}
+    // Validate the ACTUAL route tree used by 05_Final_Outlet_Schedule, not only routes.finalRows.
+    try{const schedule=typeof fteFinalScheduleExportRows==='function'?fteFinalScheduleExportRows():[];window.__TI_FINAL_EXPORT_AUTHORITY?.validateSchedule?.(state?.editor?.rows||state?.result?.rows||[],schedule,{required:true})}catch(parityErr){parityErr.code=parityErr.code||'FINAL_SCHEDULE_PARITY';throw parityErr}
+    f.dirtyKeys=new Set();f.scheduleStatus='SYNCED';f.scheduleStaleReason='';
+    if(f.routes){f.routes.signature=fteRouteSignature();f.routes.source='LATEST MANUAL/LASSO TERRITORY';f.routes.syncedAt=new Date().toISOString();f.routes.scheduleStatus='SYNCED';f.routes.staleReason=''}
     syncActiveScenarioFromCurrentState('MANUAL/LASSO + INCREMENTAL FTE');
     renderEditorSidebarSafe();renderOptimizationStatus();
     if($('#tab-fte')?.classList.contains('active'))renderFTE();
-    setTerritoryStatus('good',`✅ Manual/lasso edit diterapkan. Matrix, active scenario, dan ${fmt(list.length)} route FTE terdampak sudah disinkronkan. Tab 12 FTE Detail sekarang membaca hasil terbaru ini.`)
-  }catch(e){console.warn('Incremental FTE refresh failed',e);setTerritoryStatus('warn',`✅ Territory dan matrix sudah berubah, tetapi refresh FTE terdampak belum selesai: ${esc(e.message||e)}. Klik Revalidate / Repair Active.`)}
+    setTerritoryStatus('good',`✅ Manual/lasso edit diterapkan. Matrix, active scenario, dan ${fmt(list.length)} route FTE terdampak sudah disinkronkan. Tab 12 FTE Detail sekarang membaca hasil terbaru ini.`);
+    return{skipped:false,routes:f.routes}
+  }catch(e){
+    markStale(e?.message||e);console.warn('Incremental FTE refresh failed',e);setTerritoryStatus('warn',`✅ Territory dan matrix sudah berubah, tetapi Final Schedule masih STALE: ${esc(e?.message||e)}. Export final akan mencoba repair otomatis; jika gagal export tetap diblok untuk menjaga integritas JKS.`);throw e
+  }
 }
 /* TI-CORE-FRAGMENT TI-CORE-0200 | MODULE M11_MANUAL_TRANSACTION | SYMBOL bulkApply | ORIGINAL-ORDER 200 | FINAL-AUTHORITIES - */
 function bulkApply(){const ed=state.editor,selected=ed.rows.filter(x=>ed.selected.has(x.outletCode));if(!selected.length)return alert('Pilih outlet dulu.');const day=$('#bulkDay').value,cycle=$('#bulkCycle').value,owner=$('#bulkOwner').value,reason=$('#bulkReason').value;if(!day&&!cycle&&!owner)return alert('Pilih minimal Route Day, Cycle, atau Move Owner.');const affectedBefore=selected.flatMap(rowActiveFTERouteKeys);pushUndo();let ownerRec=null;if(owner)ownerRec=territoryOwnerCatalog().find(x=>x.portfolio===owner);for(const x of selected){if(day)x.routeDay=day;if(cycle){x.cycle=cycle;x.finalFrequency=cycleBaseType(cycle,x.finalFrequency)}if(ownerRec){x.finalPortfolio=ownerRec.portfolio;x.finalOwnerCode=ownerRec.ownerCode;x.finalOwnerName=ownerRec.ownerName;x.finalType=ownerRec.finalType;x.manualReason=reason;x.reviewFlag='OWNER_MOVE_REVIEW'}}const affectedAfter=selected.flatMap(rowActiveFTERouteKeys),affected=uniq([...affectedBefore,...affectedAfter]);ed.changes.push({time:new Date().toLocaleString('id-ID'),action:owner?'BULK OWNER/ROUTE EDIT':'BULK ROUTE/CYCLE EDIT',count:selected.length,reason});const f=ensureFTEState();f.dirtyKeys=new Set(affected);f.routeCache?.clear?.();f.routePlanCache?.clear?.();optLog('Manual Territory Change',`${selected.length} outlets changed; matrix refreshed and ${affected.length} FTE routes marked for incremental validation`);syncActiveScenarioFromCurrentState('MANUAL/LASSO TERRITORY CHANGE — FTE PENDING');drawEditorMap(false);renderEditorSidebarSafe();renderOptimizationStatus();refreshAffectedFTEAfterManualEdit(affected)}
@@ -7475,7 +7494,7 @@ drawEditorMap=function(shouldFit=false){
   const statsCache=new Map();for(const x of allVisible){const pf=x.finalPortfolio||'UNMAPPED';if(!statsCache.has(pf))statsCache.set(pf,[]);statsCache.get(pf).push(x)}
   const portfolioStats=new Map();for(const[pf,a]of statsCache){const cells=weeklyDailyCells(a);portfolioStats.set(pf,{cb:a.length,oms:sum(a.map(z=>z.avgOms)),maxDay:Math.max(0,...cells.map(c=>c.total)),over40:cells.filter(c=>c.total>40).length})}
   renderEditorSidebar();let idx=0;const batchSize=items.length>2500?180:items.length>1200?260:420;
-  const addBatch=()=>{if(token!==ed.mapDrawToken||!state.editorMap)return;const end=Math.min(items.length,idx+batchSize);for(;idx<end;idx++){const x=items[idx],selected=ed.selected.has(x.outletCode),rk=editorRouteKey(x),c=mode==='route'?routeCycleColor(rk):colorFor((x.finalPortfolio||x.finalOwnerCode||x.finalOwnerName||'UNMAPPED')),pos=displayMap[x.outletCode]||[x.lat,x.lon],shifted=pos[0]!==x.lat||pos[1]!==x.lon,m=L.marker(pos,{icon:v862CycleIcon(x,c,selected),keyboard:false,riseOnHover:true});m.on('click',()=>{if(ed.mode==='lasso'||ed.mode==='box')return;if(ed.selected.has(x.outletCode))ed.selected.delete(x.outletCode);else ed.selected.add(x.outletCode);drawEditorMap(false)});const ps=portfolioStats.get(x.finalPortfolio||'UNMAPPED')||{cb:0,oms:0,maxDay:0,over40:0};m.bindPopup(`<strong>${esc(x.outletName||x.outletCode)}</strong><br>${esc(x.outletCode)} • ${esc(x.kecamatan||'No kec')}<div class="owner-stat-popup"><b>Sales/Portfolio Summary</b><br>${esc(x.finalPortfolio)} — ${esc(x.finalOwnerName||x.finalOwnerCode||'-')}<br>${fmt(ps.cb)} CB • ${fmtJt(ps.oms)} OMS • Max/day ${fmt(ps.maxDay)}${ps.over40?` • ⚠ ${fmt(ps.over40)} day&gt;40`:''}</div><b>Type/Freq:</b> ${esc(x.finalType)} / ${esc(x.finalFrequency)}<br><b>Hari-Cycle:</b> ${esc(editorRouteLabel(x))}<br><b>Sequence:</b> ${esc(x.routeSeq||'-')}<br><b>Outlet OMS:</b> ${fmtJt(x.avgOms)}<br><b>Geo:</b> ${rowUsesGeoFallback(x)?'Fallback/estimated':'Exact'}${shifted?' • display offset only':''}<br><b>Reason:</b> ${esc(x.reasonCode||x.manualReason||'-')}`);m.addTo(state.editorLayer)}if(idx<items.length){requestAnimationFrame(addBatch)}else{ed.deferMapRefresh=false;ed.mapRenderedCount=items.length;if(shouldFit)fitEditorMap()}};requestAnimationFrame(addBatch)
+  const addBatch=()=>{if(token!==ed.mapDrawToken||!state.editorMap)return;const end=Math.min(items.length,idx+batchSize);for(;idx<end;idx++){const x=items[idx],selected=ed.selected.has(x.outletCode),rk=editorRouteKey(x),c=mode==='route'?routeCycleColor(rk):colorFor((x.finalPortfolio||x.finalOwnerCode||x.finalOwnerName||'UNMAPPED')),pos=displayMap[x.outletCode]||[x.lat,x.lon],shifted=pos[0]!==x.lat||pos[1]!==x.lon,m=L.marker(pos,{icon:v862CycleIcon(x,c,selected),keyboard:false,riseOnHover:true});m.on('click',()=>{if(ed.mode==='lasso'||ed.mode==='box')return;const nextSelected=!ed.selected.has(x.outletCode);if(nextSelected)ed.selected.add(x.outletCode);else ed.selected.delete(x.outletCode);try{if(typeof m.setIcon==='function'&&typeof v862CycleIcon==='function')m.setIcon(v862CycleIcon(x,c,nextSelected));else if(typeof m.setStyle==='function')m.setStyle({radius:nextSelected?7.8:5.2,color:nextSelected?'#ffd35c':'#fff',weight:nextSelected?3:1,fillColor:c,fillOpacity:nextSelected?.97:.9})}catch(_e){}try{renderEditorSidebar()}catch(_e){}setTimeout(()=>{try{m.openPopup()}catch(_e){}},0)});const ps=portfolioStats.get(x.finalPortfolio||'UNMAPPED')||{cb:0,oms:0,maxDay:0,over40:0};m.bindPopup(`<strong>${esc(x.outletName||x.outletCode)}</strong><br>${esc(x.outletCode)} • ${esc(x.kecamatan||'No kec')}<div class="owner-stat-popup"><b>Assigned Salesman:</b> ${esc(x.finalOwnerName||x.finalOwnerCode||'Unassigned')}<br><b>Sales Portfolio:</b> ${esc(x.finalPortfolio||'UNMAPPED')}<br><b>Portfolio Load:</b> ${fmt(ps.cb)} CB • ${fmtJt(ps.oms)} OMS</div><b>Type/Freq:</b> ${esc(x.finalType)} / ${esc(x.finalFrequency)}<br><b>Hari-Cycle:</b> ${esc(editorRouteLabel(x))}<br><b>Outlet OMS:</b> ${fmtJt(x.avgOms)}`);m.addTo(state.editorLayer)}if(idx<items.length){requestAnimationFrame(addBatch)}else{ed.deferMapRefresh=false;ed.mapRenderedCount=items.length;if(shouldFit)fitEditorMap()}};requestAnimationFrame(addBatch)
 };
 const _v862SidebarBase=renderEditorSidebar;
 renderEditorSidebar=function(){
@@ -8747,8 +8766,12 @@ window.v871PatchRiskOpportunity=v871PatchRiskOpportunity;
   }
   const v874InitBase=window.initEditorState;
   window.initEditorState=function(force){
-    const sig=v874ApprovedSignature(state.result),stale=!!state.editor&&state.editor.approvedStructureSignature!==sig;
-    v874InitBase(!!force||stale);
+    const sig=v874ApprovedSignature(state.result);
+    const missing=!state.editor||!Array.isArray(state.editor.rows)||!state.editor.rows.length;
+    // B35: map/render initialization is a pure view operation. Signature drift is metadata,
+    // never permission to rebuild Final business rows. Only an explicit compute lifecycle (force===true)
+    // or a genuinely missing editor may materialize state.
+    v874InitBase(force===true||missing);
     if(state.editor)state.editor.approvedStructureSignature=sig
   };
   const v874RunBase=window.runEngine;
@@ -12482,10 +12505,10 @@ function fingerprint(){const f=state?.files||{};return ['ro','cb','fte','depo'].
 function constraintFingerprint(){try{return JSON.stringify(state?.params||{})}catch(e){return''}}
 function snapshot({reference=false}={}){
   const f=ensureFTEState?.(),rs=ensureTerritoryRunState?.(),activeKey=rs?.activeKey||'',activeSource=activeKey?rs?.scenarios?.[activeKey]:null;
-  const memo=new WeakMap(),active=new WeakSet(),dc=v=>clone(v,memo,active),take=v=>reference?v:dc(v);
+  const memo=new WeakMap(),active=new WeakSet(),dc=v=>clone(v,memo,active),take=v=>dc(v);
   return{
     Snapshot_Schema_Version:'RC3_FULL_PIPELINE_V2',
-    Snapshot_Storage_Mode:reference?'REFERENCE_COPY_ON_RESTORE':'DETACHED_CLONE',
+    Snapshot_Storage_Mode:'DETACHED_IMMUTABLE_CLONE',
     result:take(state?.result),
     editor:take(state?.editor),
     approvedStructure:take(state?.approvedStructure),
@@ -13053,14 +13076,14 @@ function hydrateEditor(ed){
 function captureRuntime(options={}){
   let f=null,rs=null;try{f=ensureFTEState()}catch(e){}try{rs=ensureTerritoryRunState()}catch(e){}
   const leanCandidate=options?.leanCandidate===true,activeKey=rs?.activeKey||'',activeScenario=activeKey?rs?.scenarios?.[activeKey]:null;
-  if(leanCandidate)return{
-    schema:'RC4_CANDIDATE_REFERENCE_RUNTIME_V3',capturedAt:new Date(),leanCandidate:true,referenceSnapshot:true,
-    result:state?.result||null,editor:state?.editor||null,params:state?.params||null,approvedStructure:state?.approvedStructure||null,v901Flow:state?.v901Flow||null,costRisk:state?.costRisk||null,
-    fte:f?{routes:f.routes,quality:f.quality,performance:f.performance,finalRows:f.finalRows,selectedSales:f.selectedSales,selectedDay:f.selectedDay,selectedScenario:f.selectedScenario}:null,
-    territory:rs?{activeScenario,activeKey,selectedMode:rs.selectedMode,scopeType:rs.scopeType,execution:rs.execution,repairProfile:rs.repairProfile}:null,
-    audits:{owner:window.__V916_OWNER_AUDIT,ownerFail:window.__V916_FAILED_AUDIT,day:window.__V92112_DAY_TOPOLOGY_AUDIT}
-  };
   const seen=new WeakMap(),dc=v=>deepClone(v,seen);
+  if(leanCandidate)return{
+    schema:'RC4_CANDIDATE_DETACHED_RUNTIME_V4',capturedAt:new Date(),leanCandidate:true,referenceSnapshot:false,immutableSnapshot:true,
+    result:dc(state?.result),editor:dc(state?.editor),params:dc(state?.params),approvedStructure:dc(state?.approvedStructure),v901Flow:dc(state?.v901Flow),costRisk:dc(state?.costRisk),
+    fte:f?{routes:dc(f.routes),quality:dc(f.quality),performance:dc(f.performance),finalRows:dc(f.finalRows),selectedSales:f.selectedSales,selectedDay:f.selectedDay,selectedScenario:f.selectedScenario}:null,
+    territory:rs?{activeScenario:dc(activeScenario),activeKey,selectedMode:rs.selectedMode,scopeType:rs.scopeType,execution:rs.execution,repairProfile:rs.repairProfile}:null,
+    audits:{owner:dc(window.__V916_OWNER_AUDIT),ownerFail:dc(window.__V916_FAILED_AUDIT),day:dc(window.__V92112_DAY_TOPOLOGY_AUDIT)}
+  };
   return{
     schema:'RC4_EXACT_COMMITTED_RUNTIME_V1',capturedAt:new Date(),leanCandidate:false,referenceSnapshot:false,
     result:dc(state?.result),editor:dc(state?.editor),params:dc(state?.params),approvedStructure:dc(state?.approvedStructure),v901Flow:dc(state?.v901Flow),costRisk:dc(state?.costRisk),
@@ -13542,6 +13565,7 @@ if(document.readyState!=='loading')applyBranding();
 'use strict';
 const BUILD='v9.21.15.10_RC4_3_COMPACT_FINAL_HTML_EXPORT';
 document.documentElement.dataset.compactFinalExport=BUILD;
+function detached(v){try{return structuredClone(v)}catch(e){return v==null?v:JSON.parse(JSON.stringify(v))}}
 
 function cloneObjectWithout(obj,drop){
   if(!obj||typeof obj!=='object')return obj;
@@ -13569,8 +13593,8 @@ function liveSelectedRuntime(){
   return {W,selectedId,runtime,f,rs};
 }
 function compactEditor(editor,finalRows){
-  const e=cloneObjectWithout(editor||{},['map','mapLayer','baseLayer','editorMap','editorLayer','editorHull','editorBase','lassoLayer','boxLayer','boxTemp']);
-  e.rows=finalRows||e.rows||[];
+  const e=detached(cloneObjectWithout(editor||{},['map','mapLayer','baseLayer','editorMap','editorLayer','editorHull','editorBase','lassoLayer','boxLayer','boxTemp']));
+  e.rows=detached(finalRows||e.rows||[]);
   e.undo=[]; // previous full-state undo snapshots are the largest avoidable duplication
   e.lasso=[];
   e.selected=new Set();
@@ -13578,7 +13602,7 @@ function compactEditor(editor,finalRows){
 }
 function compactFteRoutes(routes){
   if(!routes)return null;
-  const r=cloneObjectWithout(routes,['finalRows']);
+  const r=detached(cloneObjectWithout(routes,['finalRows']));
   return r;
 }
 function compactRuntime(base){
@@ -13586,21 +13610,21 @@ function compactRuntime(base){
   const fteRoutes=compactFteRoutes(base?.fte?.routes||null);
   return {
     schema:'RC4_COMPACT_COMMITTED_RUNTIME_V3',capturedAt:base?.capturedAt||new Date(),
-    result:base?.result||null,
+    result:detached(base?.result||null),
     editor:compactEditor(base?.editor,editorRows),
-    params:base?.params||null,
-    approvedStructure:base?.approvedStructure||null,
-    v901Flow:base?.v901Flow||null,
-    costRisk:base?.costRisk||null,
+    params:detached(base?.params||null),
+    approvedStructure:detached(base?.approvedStructure||null),
+    v901Flow:detached(base?.v901Flow||null),
+    costRisk:detached(base?.costRisk||null),
     fte:base?.fte?{
-      routes:fteRoutes,quality:base.fte.quality||null,performance:base.fte.performance||null,
+      routes:fteRoutes,quality:detached(base.fte.quality||null),performance:detached(base.fte.performance||null),
       selectedSales:base.fte.selectedSales||'',selectedDay:base.fte.selectedDay||'',selectedScenario:base.fte.selectedScenario||''
     }:null,
     territory:base?.territory?{
       activeKey:base.territory.activeKey||'FINAL_STANDALONE',selectedMode:base.territory.selectedMode||'tobe',
       scopeType:base.territory.scopeType||'ALL',execution:base.territory.execution||'repair',repairProfile:base.territory.repairProfile||'fast'
     }:null,
-    audits:base?.audits||null
+    audits:detached(base?.audits||null)
   };
 }
 function exportNorm(v){return String(v??'').trim().toUpperCase().replace(/\s+/g,' ')}
@@ -13709,6 +13733,7 @@ function cleanClone(){
 }
 function standaloneBoot(){return `(function(){
 'use strict';
+function dc(v){try{return structuredClone(v)}catch(e){return v==null?v:JSON.parse(JSON.stringify(v))}}
 function unpack(v){if(v===null||v===undefined||typeof v!=='object')return v;if(v.__tiType==='Date')return new Date(v.value);if(v.__tiType==='BigInt')return Number(v.value);if(v.__tiType==='Set')return new Set((v.value||[]).map(unpack));if(v.__tiType==='Map')return new Map((v.value||[]).map(x=>[unpack(x[0]),unpack(x[1])]));if(Array.isArray(v))return v.map(unpack);const o={};for(const k in v)o[k]=unpack(v[k]);return o;}
 function fromB64(s){const b=atob((s||'').trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 async function readSnapshot(){const n=document.getElementById('ti-final-snapshot-v3');if(!n)return null;const enc=n.dataset.encoding||'json';if(enc==='gzip-base64'){if(typeof DecompressionStream!=='function')throw new Error('Browser ini belum mendukung gzip snapshot. Gunakan Chrome/Edge terbaru.');const txt=await new Response(new Blob([fromB64(n.textContent)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return unpack(JSON.parse(txt));}return unpack(JSON.parse(n.textContent||'{}'));}
@@ -13728,8 +13753,8 @@ async function boot(){
   state.parsed=state.parsed||{};state.parsed.fte={quality:snap.support?.fteQuality||null};state.parsed.depo={rows:snap.support?.depots||{},count:Object.keys(snap.support?.depots||{}).length,sheet:'EMBEDDED FINAL SNAPSHOT'};
   const rt=snap.runtime||{};
   if(window.__SAEG_RC4?.restoreRuntime)window.__SAEG_RC4.restoreRuntime(rt,{render:false});else{state.result=rt.result;state.editor=rt.editor;state.params=rt.params||state.params;}
-  try{const f=ensureFTEState();f.lookups=snap.support?.fteLookups||null;f.depots=snap.support?.depots||{};f.quality=snap.support?.fteQuality||rt.fte?.quality||null;f.backgroundStatus=f.lookups?'ready':'not-uploaded';f.backgroundReady=!!f.lookups;f.backgroundError=snap.support?.fteBackgroundError||'';f.inputSignature=snap.support?.fteInputSignature||'';f.worker=null;f.routeCache=new Map();f.routePlanCache=new Map();f.dirtyKeys=new Set();f.fallbackSeen=new Set();f.finalRows=state.editor?.rows||[];if(f.routes)f.routes.finalRows=state.editor?.rows||[];}catch(e){console.warn('FTE compact restore',e);}
-  try{const rs=ensureTerritoryRunState(),f=ensureFTEState(),key=rt.territory?.activeKey||'FINAL_STANDALONE';rs.activeKey=key;rs.selectedMode=rt.territory?.selectedMode||'tobe';rs.scopeType=rt.territory?.scopeType||'ALL';rs.execution=rt.territory?.execution||'repair';rs.repairProfile=rt.territory?.repairProfile||'fast';rs.scenarios={};rs.scenarios[key]={key,label:'Final Standalone',mode:rs.selectedMode,scopeType:rs.scopeType,rows:state.editor?.rows||[],territorySummary:state.editor?.territorySummary||{},autoMode:state.editor?.autoMode||rs.selectedMode,fteRoutes:f.routes||null,fteQuality:f.quality||null,ftePerformance:f.performance||null};}catch(e){console.warn('Territory compact restore',e);}
+  try{const f=ensureFTEState();f.lookups=snap.support?.fteLookups||null;f.depots=snap.support?.depots||{};f.quality=snap.support?.fteQuality||rt.fte?.quality||null;f.backgroundStatus=f.lookups?'ready':'not-uploaded';f.backgroundReady=!!f.lookups;f.backgroundError=snap.support?.fteBackgroundError||'';f.inputSignature=snap.support?.fteInputSignature||'';f.worker=null;f.routeCache=new Map();f.routePlanCache=new Map();f.dirtyKeys=new Set();f.fallbackSeen=new Set();f.finalRows=dc(state.editor?.rows||[]);if(f.routes)f.routes.finalRows=dc(state.editor?.rows||[]);}catch(e){console.warn('FTE compact restore',e);}
+  try{const rs=ensureTerritoryRunState(),f=ensureFTEState(),key=rt.territory?.activeKey||'FINAL_STANDALONE';rs.activeKey=key;rs.selectedMode=rt.territory?.selectedMode||'tobe';rs.scopeType=rt.territory?.scopeType||'ALL';rs.execution=rt.territory?.execution||'repair';rs.repairProfile=rt.territory?.repairProfile||'fast';rs.scenarios={};rs.scenarios[key]={key,label:'Final Standalone',mode:rs.selectedMode,scopeType:rs.scopeType,rows:dc(state.editor?.rows||[]),territorySummary:dc(state.editor?.territorySummary||{}),autoMode:state.editor?.autoMode||rs.selectedMode,fteRoutes:dc(f.routes||null),fteQuality:dc(f.quality||null),ftePerformance:dc(f.performance||null),snapshotStorage:'DETACHED_IMMUTABLE_CLONE'};}catch(e){console.warn('Territory compact restore',e);}
   try{const live=window.__SAEG_RC3_LADDER?.state?.();if(live&&snap.ladder){for(const k of Object.keys(live))delete live[k];Object.assign(live,snap.ladder);}}catch(e){}
   try{ensureRuntimeCollections();renderResults();refreshFinalResultViews();updateActiveScenarioUI?.();populateEditorControls?.();renderEditorSalesList?.();renderEditorSidebarSafe?.();populateFTEFilters?.();renderFTE?.();}catch(e){console.error('Standalone compact render',e);}
   const b1=document.getElementById('stepTerritory'),b2=document.getElementById('stepResults');if(b1)b1.onclick=showTerritory;if(b2)b2.onclick=showResults;const back=document.getElementById('btnToEditor');if(back)back.onclick=showTerritory;showTerritory();
@@ -13780,6 +13805,7 @@ body.final-standalone-v4 .final-v4-chip{display:inline-flex;align-items:center;g
 'use strict';
 const BUILD='v9.21.15.15_RC4_8_CLEAN_DOM_BROWSER_VERIFIED_EXPORT';
 document.documentElement.dataset.fullPagesCompactExport=BUILD;
+function det(v){try{return structuredClone(v)}catch(e){return v==null?v:JSON.parse(JSON.stringify(v))}}
 
 function omit(src,keys){const o={...(src||{})};for(const k of keys||[])delete o[k];return o}
 function selectedRuntime(){
@@ -13792,21 +13818,21 @@ function selectedRuntime(){
 }
 function canonicalRuntime(base){
   if(!base)return null;
-  const sourceRows=base?.result?.rows||[];
-  const finalRows=(base?.editor?.rows?.length?base.editor.rows:(base?.fte?.finalRows?.length?base.fte.finalRows:(base?.fte?.routes?.finalRows?.length?base.fte.routes.finalRows:sourceRows)));
-  const result=omit(base.result,[]);result.rows=sourceRows;
-  const editor=omit(base.editor,['map','mapLayer','baseLayer','editorMap','editorLayer','editorHull','editorBase','lassoLayer','boxLayer','boxTemp']);
-  editor.rows=finalRows;editor.undo=[];editor.lasso=[];editor.selected=new Set();editor.changes=Array.isArray(editor.changes)?editor.changes:[];editor.autoProcessed=true;
-  const routes=base?.fte?.routes?omit(base.fte.routes,[]):null;if(routes)routes.finalRows=finalRows;
-  const fte=base?.fte?{routes,quality:base.fte.quality||null,performance:base.fte.performance||null,finalRows,selectedSales:base.fte.selectedSales||'',selectedDay:base.fte.selectedDay||'',selectedScenario:base.fte.selectedScenario||''}:null;
+  const sourceRows=det(base?.result?.rows||[]);
+  const finalRows=det(base?.editor?.rows?.length?base.editor.rows:(base?.fte?.finalRows?.length?base.fte.finalRows:(base?.fte?.routes?.finalRows?.length?base.fte.routes.finalRows:sourceRows)));
+  const result=det(omit(base.result,[]));result.rows=det(sourceRows);
+  const editor=det(omit(base.editor,['map','mapLayer','baseLayer','editorMap','editorLayer','editorHull','editorBase','lassoLayer','boxLayer','boxTemp']));
+  editor.rows=det(finalRows);editor.undo=[];editor.lasso=[];editor.selected=new Set();editor.changes=Array.isArray(editor.changes)?editor.changes:[];editor.autoProcessed=true;
+  const routes=base?.fte?.routes?det(omit(base.fte.routes,[])):null;if(routes)routes.finalRows=det(finalRows);
+  const fte=base?.fte?{routes,quality:det(base.fte.quality||null),performance:det(base.fte.performance||null),finalRows:det(finalRows),selectedSales:base.fte.selectedSales||'',selectedDay:base.fte.selectedDay||'',selectedScenario:base.fte.selectedScenario||''}:null;
   const activeKey=base?.territory?.activeKey||'FINAL_STANDALONE_V4';
-  let activeScenario=base?.territory?.scenarios?.[activeKey]||null;
-  if(!activeScenario){try{activeScenario=ensureTerritoryRunState()?.scenarios?.[ensureTerritoryRunState()?.activeKey]||null}catch(e){}}
-  const scenario={...(activeScenario||{}),key:activeKey,label:activeScenario?.label||'Final Standalone',mode:activeScenario?.mode||base?.territory?.selectedMode||'tobe',execution:activeScenario?.execution||base?.territory?.execution||'repair',scopeType:activeScenario?.scopeType||base?.territory?.scopeType||'ALL',createdAt:activeScenario?.createdAt||new Date().toISOString(),rows:finalRows,territorySummary:editor.territorySummary||activeScenario?.territorySummary||{},autoMode:editor.autoMode||activeScenario?.autoMode||'tobe',fteRoutes:routes,ftePerformance:fte?.performance||activeScenario?.ftePerformance||{}};
+  let activeScenario=det(base?.territory?.scenarios?.[activeKey]||null);
+  if(!activeScenario){try{activeScenario=det(ensureTerritoryRunState()?.scenarios?.[ensureTerritoryRunState()?.activeKey]||null)}catch(e){}}
+  const scenario={...(activeScenario||{}),key:activeKey,label:activeScenario?.label||'Final Standalone',mode:activeScenario?.mode||base?.territory?.selectedMode||'tobe',execution:activeScenario?.execution||base?.territory?.execution||'repair',scopeType:activeScenario?.scopeType||base?.territory?.scopeType||'ALL',createdAt:activeScenario?.createdAt||new Date().toISOString(),rows:det(finalRows),territorySummary:det(editor.territorySummary||activeScenario?.territorySummary||{}),autoMode:editor.autoMode||activeScenario?.autoMode||'tobe',fteRoutes:det(routes),ftePerformance:det(fte?.performance||activeScenario?.ftePerformance||{}),snapshotStorage:'DETACHED_IMMUTABLE_CLONE'};
   return {
     schema:'RC4_EXACT_COMMITTED_RUNTIME_V4',capturedAt:base.capturedAt||new Date(),
-    result,editor,params:base.params||result.params||null,approvedStructure:base.approvedStructure||null,v901Flow:base.v901Flow||null,costRisk:base.costRisk||null,
-    fte,territory:{scenarios:{[activeKey]:scenario},activeKey,selectedMode:scenario.mode,scopeType:scenario.scopeType,execution:scenario.execution,repairProfile:base?.territory?.repairProfile||scenario.repairProfile||'fast'},audits:base.audits||null
+    result,editor,params:det(base.params||result.params||null),approvedStructure:det(base.approvedStructure||null),v901Flow:det(base.v901Flow||null),costRisk:det(base.costRisk||null),
+    fte,territory:{scenarios:{[activeKey]:scenario},activeKey,selectedMode:scenario.mode,scopeType:scenario.scopeType,execution:scenario.execution,repairProfile:base?.territory?.repairProfile||scenario.repairProfile||'fast'},audits:det(base.audits||null)
   };
 }
 function compactValidation(){
@@ -13829,7 +13855,7 @@ function collectSnapshot(){
   if(!finalRows.length)throw new Error('Final outlet rows kosong; export dibatalkan agar tidak menghasilkan HTML rusak.');
   const chosen=ctx.W?.candidates?.find?.(x=>x.Candidate_ID===ctx.selectedId)||null;
   const depot=runtime.result.depotName||state.selectedDepot||'';
-  const flow={...(state.uiFlow||{})};flow.status=runtime.fte?.routes?'READY':'PROVISIONAL';flow.lastError='';flow.lastValidScenario=runtime.territory.scenarios[runtime.territory.activeKey];
+  const flow={...(state.uiFlow||{})};flow.status=runtime.fte?.routes?'READY':'PROVISIONAL';flow.lastError='';flow.lastValidScenario=det(runtime.territory.scenarios[runtime.territory.activeKey]);
   return {
     schema:'TERRITORY_RESULTS_STANDALONE_V4_FULL_PAGES',build:BUILD,exportedAt:new Date(),depot,
     manifest:{tabs:['exec','pathway','params','mpp','saep','b2c','sales','outlet','opp','dq','promo','editor','fte','costrisk'],sourceRows:runtime.result.rows?.length||0,finalRows:finalRows.length,hasFTE:!!runtime.fte?.routes,activeScenario:runtime.territory.activeKey},
@@ -13890,6 +13916,7 @@ function cleanClone(){
 }
 function bootCode(){return `(function(){
 'use strict';
+function dc(v){try{return structuredClone(v)}catch(e){return v==null?v:JSON.parse(JSON.stringify(v))}}
 function b64(s){const b=atob((s||'').trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function decodeGraph(g){const ns=g?.nodes||[],sh=ns.map(n=>n?.t==='a'?[]:n?.t==='s'?new Set():n?.t==='m'?new Map():{});function d(v){if(v===null||typeof v!=='object')return v;if(Object.prototype.hasOwnProperty.call(v,'$r'))return sh[v.$r];if(v.$ti==='u')return undefined;if(v.$ti==='d')return new Date(v.v);if(v.$ti==='b')return Number(v.v);if(v.$ti==='n')return v.v==='NaN'?NaN:(v.v==='Infinity'?Infinity:-Infinity);return v}ns.forEach((n,i)=>{const x=sh[i];if(n.t==='a'){for(const v of n.v||[])x.push(d(v))}else if(n.t==='s'){for(const v of n.v||[])x.add(d(v))}else if(n.t==='m'){for(const v of n.v||[])x.set(d(v[0]),d(v[1]))}else{for(const v of n.v||[])x[v[0]]=d(v[1])}});return d(g.root)}
 async function read(){const n=document.getElementById('ti-final-snapshot-v4');if(!n)return null;let txt=n.textContent||'';if(n.dataset.encoding==='gzip-base64'){if(typeof DecompressionStream!=='function')throw new Error('Gunakan Chrome/Edge terbaru untuk membuka compressed final HTML.');txt=await new Response(new Blob([b64(txt)]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}return decodeGraph(JSON.parse(txt))}
@@ -13898,7 +13925,7 @@ function renderTab(key){
   pageResults();try{setFlowStep(key==='editor'?'territory':'results')}catch(e){}
   document.querySelectorAll('.tab[data-tab]').forEach(x=>{const on=x.dataset.tab===key;x.classList.toggle('active',on);x.setAttribute('aria-selected',String(on));x.setAttribute('tabindex',on?'0':'-1')});
   document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));document.getElementById('tab-'+key)?.classList.add('active');
-  if(key==='editor'){setTimeout(()=>{try{populateEditorControls?.();renderEditorSalesList?.();renderEditorSidebarSafe?.();safeInitEditorMap?.();state.editorMap?.invalidateSize?.();drawEditorMap?.(false)}catch(e){console.error('Standalone Territory render',e)}},60);return}
+  if(key==='editor'){setTimeout(()=>{try{if(!document.querySelector('#editorMap')||!document.querySelector('#bulkDay')){if(typeof renderTerritoryEditor==='function')renderTerritoryEditor(state.result);else if(typeof renderTerritoryEditorBase==='function')renderTerritoryEditorBase(state.result)}populateEditorControls?.();renderEditorSalesList?.();renderEditorSidebarSafe?.();safeInitEditorMap?.();state.editorMap?.invalidateSize?.();drawEditorMap?.(false)}catch(e){console.error('Standalone Territory render',e)}},60);return}
   if(key==='fte'){setTimeout(()=>{try{populateFTEFilters?.();renderFTE?.();const f=ensureFTEState?.();if(f?.lookups?.embeddedFinalOnly)document.querySelectorAll('#btnFTECompute,#btnFTEComputeAll').forEach(b=>{b.disabled=true;b.title='Final snapshot memakai route yang sudah tersimpan; recompute memerlukan historical FTE source.'});const res=typeof fteSelectedResult==='function'?fteSelectedResult():null;if(res)renderFTEMap?.(res)}catch(e){console.error('Standalone FTE render',e)}},30);return}
   if(key==='costrisk'){setTimeout(()=>{try{crRender?.()}catch(e){console.error('Standalone Cost Risk render',e)}},20);return}
   setTimeout(()=>{try{refreshFinalResultViews?.()}catch(e){console.error('Standalone result tab render',key,e)}},0)
@@ -13914,24 +13941,14 @@ async function boot(){
   state.selectedDepot=snap.support?.selectedDepot||snap.depot||'';state.validation=snap.support?.validation||state.validation||{};state.parsed=state.parsed||{};state.parsed.fte=snap.support?.parsedFte||null;state.parsed.depo={rows:snap.support?.depots||{},count:Object.keys(snap.support?.depots||{}).length,sheet:'EMBEDDED FINAL SNAPSHOT'};
   const rt=snap.runtime;if(window.__SAEG_RC4?.restoreRuntime)window.__SAEG_RC4.restoreRuntime(rt,{render:false});else{state.result=rt.result;state.editor=rt.editor;state.params=rt.params||state.params}
   state.params={...(state.params||{}),...(rt?.params||{}),...(state.result?.params||{})};if(state.result)state.result.params={...state.params,...(state.result.params||{})};
-  const finalRows=state.editor?.rows?.length?state.editor.rows:(rt?.editor?.rows||rt?.result?.rows||[]);if(!state.editor)state.editor={};state.editor.rows=finalRows;state.editor.autoProcessed=true;state.editor.undo=[];state.editor.lasso=[];if(!(state.editor.selected instanceof Set))state.editor.selected=new Set();if(!(state.editor.visibleOwners instanceof Set))state.editor.visibleOwners=new Set(finalRows.map(x=>String(x.finalPortfolio||'')).filter(Boolean));
-  const f=ensureFTEState();f.lookups=snap.support?.fteLookups||null;f.depots=snap.support?.depots||{};f.quality=snap.support?.fteQuality||rt?.fte?.quality||null;f.routes=rt?.fte?.routes||f.routes||null;if(!f.lookups&&f.routes)f.lookups={embeddedFinalOnly:true,store:{},storeCross:{},movement:{},storeFallback:{},distanceFallback:{},rules:{}};const embeddedFteReady=!!(f.lookups||f.routes);f.backgroundStatus=embeddedFteReady?'ready':'not-uploaded';f.backgroundReady=embeddedFteReady;f.backgroundError=snap.support?.fteBackgroundError||'';f.inputSignature=snap.support?.fteInputSignature||'';f.performance=rt?.fte?.performance||f.performance||{};f.finalRows=finalRows;f.selectedSales=rt?.fte?.selectedSales||f.selectedSales||'';f.selectedDay=rt?.fte?.selectedDay||f.selectedDay||'';f.selectedScenario=rt?.fte?.selectedScenario||f.selectedScenario;if(f.routes)f.routes.finalRows=finalRows;f.worker=null;f.routeCache=new Map();f.routePlanCache=new Map();f.storeTimeCache=new Map();f.movementTimeCache=new Map();f.depotTimeCache=new Map();f.approxMoveCache=new Map();f.centroidCache=new Map();f.genericFallbackCache=new Map();f.dirtyKeys=new Set();f.fallbackSeen=new Set();
-  const rs=ensureTerritoryRunState(),tr=rt?.territory||{},key=tr.activeKey||'FINAL_STANDALONE_V4',sc=(tr.scenarios||{})[key]||Object.values(tr.scenarios||{})[0]||{};sc.key=key;sc.mode=sc.mode||'tobe';sc.rows=finalRows;sc.territorySummary=state.editor.territorySummary||sc.territorySummary||{};sc.fteRoutes=f.routes;sc.ftePerformance=f.performance;rs.scenarios={[key]:sc};rs.activeKey=key;rs.selectedMode=sc.mode;rs.scopeType=sc.scopeType||'ALL';rs.execution=sc.execution||'repair';rs.repairProfile=tr.repairProfile||sc.repairProfile||'fast';
-  if(state.uiFlow&&snap.uiFlow){for(const k of Object.keys(state.uiFlow))delete state.uiFlow[k];Object.assign(state.uiFlow,snap.uiFlow)}else state.uiFlow=snap.uiFlow||state.uiFlow||{};state.uiFlow.status=f.routes?'READY':'PROVISIONAL';state.uiFlow.lastError='';state.uiFlow.lastValidScenario=sc;state.uiFlow.territoryCompletedAt=state.uiFlow.territoryCompletedAt||snap.exportedAt||new Date();if(f.routes)state.uiFlow.fteSyncedAt=state.uiFlow.fteSyncedAt||snap.exportedAt||new Date();
+  const finalRows=dc(state.editor?.rows?.length?state.editor.rows:(rt?.editor?.rows||rt?.result?.rows||[]));if(!state.editor)state.editor={};state.editor.rows=dc(finalRows);state.editor.autoProcessed=true;state.editor.undo=[];state.editor.lasso=[];if(!(state.editor.selected instanceof Set))state.editor.selected=new Set();if(!(state.editor.visibleOwners instanceof Set))state.editor.visibleOwners=new Set(finalRows.map(x=>String(x.finalPortfolio||'')).filter(Boolean));
+  const f=ensureFTEState();f.lookups=snap.support?.fteLookups||null;f.depots=snap.support?.depots||{};f.quality=snap.support?.fteQuality||rt?.fte?.quality||null;f.routes=rt?.fte?.routes||f.routes||null;if(!f.lookups&&f.routes)f.lookups={embeddedFinalOnly:true,store:{},storeCross:{},movement:{},storeFallback:{},distanceFallback:{},rules:{}};const embeddedFteReady=!!(f.lookups||f.routes);f.backgroundStatus=embeddedFteReady?'ready':'not-uploaded';f.backgroundReady=embeddedFteReady;f.backgroundError=snap.support?.fteBackgroundError||'';f.inputSignature=snap.support?.fteInputSignature||'';f.performance=dc(rt?.fte?.performance||f.performance||{});f.finalRows=dc(finalRows);f.selectedSales=rt?.fte?.selectedSales||f.selectedSales||'';f.selectedDay=rt?.fte?.selectedDay||f.selectedDay||'';f.selectedScenario=rt?.fte?.selectedScenario||f.selectedScenario;if(f.routes)f.routes.finalRows=dc(finalRows);f.worker=null;f.routeCache=new Map();f.routePlanCache=new Map();f.storeTimeCache=new Map();f.movementTimeCache=new Map();f.depotTimeCache=new Map();f.approxMoveCache=new Map();f.centroidCache=new Map();f.genericFallbackCache=new Map();f.dirtyKeys=new Set();f.fallbackSeen=new Set();
+  const rs=ensureTerritoryRunState(),tr=rt?.territory||{},key=tr.activeKey||'FINAL_STANDALONE_V4',sc=(tr.scenarios||{})[key]||Object.values(tr.scenarios||{})[0]||{};sc.key=key;sc.mode=sc.mode||'tobe';sc.rows=dc(finalRows);sc.territorySummary=dc(state.editor.territorySummary||sc.territorySummary||{});sc.fteRoutes=dc(f.routes);sc.ftePerformance=dc(f.performance);sc.snapshotStorage='DETACHED_IMMUTABLE_CLONE';rs.scenarios={[key]:sc};rs.activeKey=key;rs.selectedMode=sc.mode;rs.scopeType=sc.scopeType||'ALL';rs.execution=sc.execution||'repair';rs.repairProfile=tr.repairProfile||sc.repairProfile||'fast';
+  if(state.uiFlow&&snap.uiFlow){for(const k of Object.keys(state.uiFlow))delete state.uiFlow[k];Object.assign(state.uiFlow,snap.uiFlow)}else state.uiFlow=snap.uiFlow||state.uiFlow||{};state.uiFlow.status=f.routes?'READY':'PROVISIONAL';state.uiFlow.lastError='';state.uiFlow.lastValidScenario=dc(sc);state.uiFlow.territoryCompletedAt=state.uiFlow.territoryCompletedAt||snap.exportedAt||new Date();if(f.routes)state.uiFlow.fteSyncedAt=state.uiFlow.fteSyncedAt||snap.exportedAt||new Date();
   try{const live=window.__SAEG_RC3_LADDER?.state?.();if(live&&snap.ladder){for(const k of Object.keys(live))delete live[k];Object.assign(live,snap.ladder)}}catch(e){}
-  // Rebuild the actual Territory Studio DOM from the embedded final state. The
-  // clean cloned document intentionally contains no live Leaflet/map DOM, so a
-  // standalone snapshot must remount the editor before filters/lasso can bind.
-  try{
-    if(typeof renderTerritoryEditor==='function')renderTerritoryEditor(state.result);
-    else if(typeof renderTerritoryEditorBase==='function')renderTerritoryEditorBase(state.result);
-    document.querySelector('#rc3MppLadder')?.remove();
-    document.querySelector('#v813Handoff')?.remove();
-    document.querySelector('#territoryStatusBanner')?.classList.add('show','good');
-    if(document.querySelector('#territoryStatusBanner'))document.querySelector('#territoryStatusBanner').innerHTML='✅ Final standalone snapshot restored • filters, map, lasso, rectangle, assignment, matrix, and FTE use embedded final data.';
-  }catch(e){console.error('Standalone Territory Studio mount',e)}
-  const initialRenderTasks=[['runtime',()=>ensureRuntimeCollections?.()],['results',()=>renderResults?.()],['final-results',()=>refreshFinalResultViews?.()],['scenario',()=>refreshTerritoryScenarioSelect?.()],['scenario-ui',()=>updateActiveScenarioUI?.()],['editor-controls',()=>populateEditorControls?.()],['editor-sales',()=>renderEditorSalesList?.()],['editor-sidebar',()=>renderEditorSidebarSafe?.()],['fte-filters',()=>populateFTEFilters?.()],['fte',()=>renderFTE?.()],['cost-risk',()=>crScheduleRefresh?.()]];for(const [name,task] of initialRenderTasks){try{task()}catch(e){console.error('Standalone initial render '+name,e)}}
-  bindTabs();const s1=document.getElementById('stepTerritory'),s2=document.getElementById('stepResults');if(s1)s1.onclick=()=>renderTab('editor');if(s2)s2.onclick=()=>renderTab('exec');const back=document.getElementById('btnToEditor');if(back)back.onclick=()=>renderTab('editor');renderTab('editor');
+  // B37: Territory/map mounting is lazy on first Territory tab open; boot remains read-only and fast.
+  const initialRenderTasks=[['runtime',()=>ensureRuntimeCollections?.()],['scenario',()=>refreshTerritoryScenarioSelect?.()],['scenario-ui',()=>updateActiveScenarioUI?.()]];for(const [name,task] of initialRenderTasks){try{task()}catch(e){console.error('Standalone initial render '+name,e)}}
+  bindTabs();const s1=document.getElementById('stepTerritory'),s2=document.getElementById('stepResults');if(s1)s1.onclick=()=>renderTab('editor');if(s2)s2.onclick=()=>renderTab('exec');const back=document.getElementById('btnToEditor');if(back)back.onclick=()=>renderTab('editor');renderTab('exec');
  }catch(e){console.error('Final standalone V4 boot failed',e);alert('Final HTML gagal memulihkan pages 00–13 / FTE: '+(e.message||e))}
 }
 if(document.readyState==='complete')setTimeout(boot,80);else window.addEventListener('load',()=>setTimeout(boot,100));
@@ -14370,7 +14387,7 @@ body.final-standalone #btnJKSFinal{display:inline-flex!important}
 <script id="mod-rc4-15-jks-final-export">
 (function(){
 'use strict';
-const BUILD='v9.21.33_RC4_33_TRAFFIC_TRANSACTION_MPP_AUTHORITY';
+const BUILD='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE';
 document.documentElement.dataset.jksFinalExport=BUILD;
 const JKS_TGT_HEADERS=['REGION','PLAN','AREA','KD OUTLET','NAMA OUTLET','ALAMAT','KECAMATAN','TYPE OUTLET','RUTE TO BE','CYCLE TO BE','KD_SLS TO BE','NAMA_SLS TO BE','DIV_SLS','L3M','L2M','LM','TM','TM'];
 const JKS_FINAL_SCHEDULE_HEADERS=['Kode Toko','Nama Toko','Final Owner Code','Final Owner Name','Final Portfolio','Final Type','Final Frequency','Final Week','Final Day','Final Cycle','Final Sequence','Arrival','Departure','Final Return Depot','Final Status','Draft Portfolio','Draft Owner','Draft Day','Draft Cycle','Reallocation Action','Reallocation Reason','Overtime Minutes','Route Status','Geo Source','Included Final Plan'];
@@ -14403,11 +14420,10 @@ function jksMethodContext(){
 }
 function jksSelectedCandidateContext(){try{const ladder=window.__SAEG_RC3_LADDER,W=ladder?.state?.();if(!W?.selectedId)return null;return{ladder,W,candidate:(W.candidates||[]).find(x=>x.Candidate_ID===W.selectedId)||null}}catch(e){return null}}
 function jksRestoreFinalRuntime(){
-  const rc4=window.__SAEG_RC4,ctx=jksSelectedCandidateContext();let switched=false,source='CURRENT_RUNTIME';
-  if(ctx?.candidate){const exact=rc4?.exactCandidateRuntime?.get?.(ctx.candidate.Candidate_ID);if(exact){rc4.restoreRuntime(exact,{render:false});switched=true;source='MPP_LADDER_SELECTED_EXACT'}else if(ctx.candidate.snapshot&&ctx.W.viewedId!==ctx.W.selectedId){ctx.ladder.applySnapshot(ctx.candidate.snapshot);switched=true;source='MPP_LADDER_SELECTED_SNAPSHOT'}}
-  if(!switched){try{const api=window.__TI_TRAFFIC_WORKSPACE,w=api?.ensureWorkspace?.();const key=w?.committedKey||w?.activeCandidateKey||w?.lastByMethod?.[w?.activeMethod];if(key&&api?.restoreCandidate?.(key)){switched=true;source=w?.committedKey?'COMMITTED_TERRITORY_CANDIDATE':'ACTIVE_TERRITORY_CANDIDATE'}}catch(e){console.warn('JKS final candidate restore skipped',e)}}
+  // B20 contract: JKS must never silently switch to a different candidate/runtime than the visible Final WebView.
+  // This legacy fallback remains callable, but it is deliberately live-view only.
   try{window.__TI_TRAFFIC_WORKSPACE?.syncResultB2CPortfoliosFromTerritory?.()}catch(e){console.warn('JKS final result portfolio sync skipped',e)}
-  return{switched,source};
+  return{switched:false,source:'LIVE_WEBVIEW_FINAL_FALLBACK'};
 }
 function jksScheduleRows(){try{return typeof window.fteFinalScheduleExportRows==='function'?window.fteFinalScheduleExportRows():typeof fteFinalScheduleExportRows==='function'?fteFinalScheduleExportRows():[]}catch(e){console.error('JKS final schedule read failed',e);return[]}}
 function jksTerritoryRows(){
@@ -14608,7 +14624,8 @@ function rc416RefreshBindings(){try{bindEditorTypeFilter?.();rc416BindShowAll();
 function rc416ExportMapHTML(){
   const r=state?.result;if(!r)return alert('Belum ada final result untuk diexport.');
   const rows=(state?.editor?.rows?.length?state.editor.rows:r.rows||[]),data=rows.filter(x=>rc416ValidCoord(x)).map(x=>({lat:Number(x.lat),lon:Number(x.lon),outlet:x.outletName||x.outletCode,code:x.outletCode,kec:x.kecamatan,oms:Number(x.avgOms)||0,asis:`${x.salesType||''} — ${x.salesName||''}`,tobe:`${x.finalPortfolio||''} — ${x.finalOwnerName||x.finalOwnerCode||''}`,ownerColor:x.finalOwnerCode||x.finalOwnerName||x.finalPortfolio,freq:x.finalFrequency||'',day:x.routeDay||'',cycle:x.cycle||'',routeKey:(x.routeDay||'NO_DAY')+'|'+(x.cycle||x.finalFrequency||'NO_CYCLE'),routeLabel:(x.routeDay||'No Day')+' • '+(x.cycle||x.finalFrequency||'No Cycle')})),depot=rc416DepotPoint(rows);
-  const page=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Final Territory Map — ${esc(r.depotName||'Area')}</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0}#tools{position:absolute;z-index:9999;top:12px;left:55px;background:#fff;padding:12px;border-radius:14px;box-shadow:0 5px 20px #0003;font:12px Arial;max-width:390px}.btn{border:1px solid #d8e2f0;background:#fff;border-radius:999px;padding:6px 10px;cursor:pointer;margin:4px 4px 0 0}.btn.active{background:#173b73;color:#fff}.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.legend span{display:inline-flex;gap:5px;align-items:center;background:#f5f7fb;border:1px solid #dce6f4;border-radius:999px;padding:4px 7px}.legend i{width:9px;height:9px;border-radius:999px;display:inline-block}.depotIcon{background:transparent;border:0}.depotBadge{display:flex;align-items:center;gap:5px;min-width:62px;height:28px;padding:3px 8px 3px 4px;border-radius:999px;background:#c91e2b;color:#fff;border:2px solid #fff;box-shadow:0 4px 14px #0c1f3d55;font:800 10px Arial}.depotBadge em{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#fff;color:#c91e2b;font-style:normal;font-size:13px}</style></head><body><div id="tools"><b>${esc(r.depotName||'Final Territory')}</b> • ${fmt(data.length)} outlet<br><button class="btn active" id="ownerBtn">Owner Color</button><button class="btn" id="routeBtn">Route / Day Color</button><div id="legend" class="legend"></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>const D=${JSON.stringify(data)},DEPOT=${JSON.stringify(depot)};const m=L.map('map',{preferCanvas:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([-2.5,118],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(m);function hc(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return 'hsl('+h+',70%,46%)'}function rc(k){const d=String(k||'NO_DAY').split('|')[0],C={D1:'#2F6FD6',D2:'#2FA84F',D3:'#E78624',D4:'#9448D1',D5:'#D63D52',D6:'#1C9E9B',NO_DAY:'#7B8798'};return C[d]||C.NO_DAY}let mode='owner',layer=L.featureGroup().addTo(m);function color(x){return mode==='route'?rc(x.routeKey):hc(x.ownerColor)}function draw(){layer.clearLayers();const vals={};D.forEach(x=>{const key=mode==='route'?(x.day||'NO_DAY'):x.tobe,lbl=mode==='route'?(x.day||'No Day'):x.tobe;vals[key]=vals[key]||{label:lbl,n:0,color:color(x)};vals[key].n++;L.circleMarker([x.lat,x.lon],{radius:5,color:'#fff',weight:1,fillColor:color(x),fillOpacity:.88}).bindPopup('<b>'+x.outlet+'</b><br>'+x.code+' • '+(x.kec||'')+'<hr>OMS: Rp '+Math.round(x.oms).toLocaleString('id-ID')+'<br>As-Is: '+x.asis+'<br>To-Be: '+x.tobe+'<br>Freq: '+x.freq+'<br>Route: '+x.routeLabel).addTo(layer)});if(DEPOT&&Number.isFinite(Number(DEPOT.lat))&&Number.isFinite(Number(DEPOT.lon))){const icon=L.divIcon({className:'depotIcon',html:'<div class="depotBadge"><em>⌂</em><span>DEPO</span></div>',iconSize:[66,28],iconAnchor:[16,14]});L.marker([Number(DEPOT.lat),Number(DEPOT.lon)],{icon,zIndexOffset:5000,title:'Depo'}).bindPopup('<b>Depo '+(DEPOT.area||DEPOT.code||'')+'</b><br>'+(DEPOT.code||'')).addTo(layer)}document.getElementById('legend').innerHTML=Object.values(vals).sort((a,b)=>b.n-a.n).slice(0,14).map(v=>'<span><i style="background:'+v.color+'"></i>'+v.label+' ('+v.n+')</span>').join('');if(layer.getLayers().length)m.fitBounds(layer.getBounds().pad(.08))}ownerBtn.onclick=()=>{mode='owner';ownerBtn.classList.add('active');routeBtn.classList.remove('active');draw()};routeBtn.onclick=()=>{mode='route';routeBtn.classList.add('active');ownerBtn.classList.remove('active');draw()};draw();<\/script></body></html>`;
+  const page=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Final Territory Map — ${esc(r.depotName||'Area')}</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0}#tools{position:absolute;z-index:9999;top:12px;left:55px;background:#fff;padding:12px;border-radius:14px;box-shadow:0 5px 20px #0003;font:12px Arial;max-width:390px}.btn{border:1px solid #d8e2f0;background:#fff;border-radius:999px;padding:6px 10px;cursor:pointer;margin:4px 4px 0 0}.btn.active{background:#173b73;color:#fff}.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.legend span{display:inline-flex;gap:5px;align-items:center;background:#f5f7fb;border:1px solid #dce6f4;border-radius:999px;padding:4px 7px}.legend i{width:9px;height:9px;border-radius:999px;display:inline-block}.depotIcon{background:transparent;border:0}.depotBadge{display:flex;align-items:center;gap:5px;min-width:62px;height:28px;padding:3px 8px 3px 4px;border-radius:999px;background:#c91e2b;color:#fff;border:2px solid #fff;box-shadow:0 4px 14px #0c1f3d55;font:800 10px Arial}.depotBadge em{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#fff;color:#c91e2b;font-style:normal;font-size:13px}</style></head><body><div id="tools"><b>${esc(r.depotName||'Final Territory')}</b> • ${fmt(data.length)} outlet<br><button class="btn active" id="ownerBtn">Owner Color</button><button class="btn" id="routeBtn">Route / Day Color</button><div id="legend" class="legend"></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>const D=${JSON.stringify(data)},DEPOT=${JSON.stringify(depot)};const m=L.map('map',{preferCanvas:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([-2.5,118],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(m);function hc(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return 'hsl('+h+',70%,46%)'}function rc(k){const d=String(k||'NO_DAY').split('|')[0],C={D1:'#2F6FD6',D2:'#2FA84F',D3:'#E78624',D4:'#9448D1',D5:'#D63D52',D6:'#1C9E9B',NO_DAY:'#7B8798'};return C[d]||C.NO_DAY}let mode='owner',layer=L.featureGroup().addTo(m);function color(x){return mode==='route'?rc(x.routeKey):hc(x.ownerColor)}function draw(){layer.clearLayers();const vals={};D.forEach(x=>{const key=mode==='route'?(x.day||'NO_DAY'):x.tobe,lbl=mode==='route'?(x.day||'No Day'):x.tobe;vals[key]=vals[key]||{label:lbl,n:0,color:color(x)};vals[key].n++;L.circleMarker([x.lat,x.lon],{radius:5,color:'#fff',weight:1,fillColor:color(x),fillOpacity:.88}).bindPopup('<b>'+x.outlet+'</b><br>'+x.code+' • '+(x.kec||'')+'<hr>OMS: Rp '+Math.round(x.oms).toLocaleString('id-ID')+'<br>As-Is: '+x.asis+'<br>To-Be: '+x.tobe+'<br>Freq: '+x.freq+'<br>Route: '+x.routeLabel).addTo(layer)});if(DEPOT&&Number.isFinite(Number(DEPOT.lat))&&Number.isFinite(Number(DEPOT.lon))){const icon=L.divIcon({className:'depotIcon',html:'<div class="depotBadge"><em>⌂</em><span>DEPO</span></div>',iconSize:[66,28],iconAnchor:[16,14]});L.marker([Number(DEPOT.lat),Number(DEPOT.lon)],{icon,zIndexOffset:5000,title:'Depo'}).bindPopup('<b>Depo '+(DEPOT.area||DEPOT.code||'')+'</b><br>'+(DEPOT.code||'')).addTo(layer)}document.getElementById('legend').innerHTML=Object.values(vals).sort((a,b)=>b.n-a.n).slice(0,14).map(v=>'<span><i style="background:'+v.color+'"></i>'+v.label+' ('+v.n+')</span>').join('');if(layer.getLayers().length)m.fitBounds(layer.getBounds().pad(.08))}ownerBtn.onclick=()=>{mode='owner';ownerBtn.classList.add('active');routeBtn.classList.remove('active');draw()};routeBtn.onclick=()=>{mode='route';routeBtn.classList.add('active');ownerBtn.classList.remove('active');draw()};draw();<\/script>
+</body></html>`;
   downloadBlob(new Blob([page],{type:'text/html'}),`Maps_Final_${slug(r.depotName||'AREA')}_With_Depot.html`);
 }
 try{exportMapHTML=rc416ExportMapHTML;window.exportMapHTML=rc416ExportMapHTML}catch(e){console.error(BUILD,'export map override failed',e)}
@@ -14635,8 +14652,8 @@ window.__TI_RC416={build:BUILD,canonicalType:rc416CanonicalType,applyTypeFilter:
 <script id="rc417-webview-export-authority">
 (function(){
 'use strict';
-const BUILD='RC4.33';
-const BUILD_FULL='v9.21.33_RC4_33_TRAFFIC_TRANSACTION_MPP_AUTHORITY';
+const BUILD='RC4.34';
+const BUILD_FULL='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE';
 window.tiRuntimeSyncAliases?.();
 
 function text(v){return String(v??'').trim()}
@@ -14753,7 +14770,7 @@ function validateJksWorkbook(wb,snap,finalRows){
 }
 async function exportJKS(){
   if(!window.ExcelJS)return alert('Excel export library belum termuat.');
-  try{setLoading(true,`Menyusun JKS Final dari webview • ${BUILD}…`);await withSnapshot(async snap=>{
+  try{setLoading(true,`Memastikan Final Schedule sinkron dengan webview • ${BUILD}…`);const heal=typeof window.__TI_RECONCILE_FINAL_SCHEDULE==='function'?await window.__TI_RECONCILE_FINAL_SCHEDULE({reason:'JKS_EXPORT'}):null;if(heal&&heal.ok===false)throw new Error(heal.message||'Final Schedule belum sinkron dan auto-repair gagal.');setLoading(true,`Menyusun JKS Final dari webview • ${BUILD}…`);await withSnapshot(async snap=>{
     validateSchedule(snap.finalRows,snap.scheduleRows,{required:true});const api=window.__JKS_FINAL_EXPORT;if(!api?.buildWorkbook||!api?.buildFinalRows)throw new Error('JKS builder belum tersedia.');
     const mapped=api.buildFinalRows(state.result,snap.scheduleRows);const built=api.buildWorkbook({result:state.result,finalRows:mapped,scheduleRows:snap.scheduleRows,methodContext:snap.context,runtimeSource:`LIVE_WEBVIEW_FINAL_${BUILD}`});validateJksWorkbook(built.wb,snap,mapped);
     const buf=await built.wb.xlsx.writeBuffer(),area=slug(state.result?.depotName||'AREA'),file=`JKS_Final_${area}_${snap.context.method}_${snap.context.b2cMpp}MPP.xlsx`;downloadBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file)
@@ -15231,8 +15248,8 @@ async function exportDirect(){
  const refreshB2C=(out,rows,p)=>{out=out||{};const groups=new Map(),base=v=>String(v||'').toUpperCase().startsWith('M1')?'M1':String(v||'').toUpperCase().startsWith('M4')?'M4':'M2';for(const x of rows){if(String(x.finalType||'').toUpperCase()!=='B2C'||x.includedFinalPlan===0)continue;const k=String(x.finalPortfolio||'UNMAPPED');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}const old=new Map((out.portfolios||[]).map(x=>[String(x.portfolio||''),x])),pfs=[];out.portfolios=[...groups].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a])=>{let m1=0,m2=0,m4=0,oms=0;for(const x of a){const f=base(x.finalFrequency||x.cycle);if(f==='M1')m1++;else if(f==='M4')m4++;else m2++;oms+=Number(x.avgOms)||0}const monthly=m1*4+m2*2+m4,hke=Math.max(1,Number(p?.hke)||24),o=old.get(k)||{},x0=a[0],owner={id:x0.finalOwnerCode||k,code:x0.finalOwnerCode||k,name:x0.finalOwnerName||x0.finalOwnerCode||k,type:String(x0.finalOwnerCode||'').startsWith('NEW-')?'NEW':'B2C'};pfs.push({id:k,portfolio:k,owner,rows:a,oms,load:monthly,new:owner.type==='NEW'});return{...o,portfolio:k,ownerCode:owner.code,ownerName:owner.name,m1,m2,m4,cb:a.length,productiveCb:a.filter(x=>(Number(x.avgOms)||0)>0).length,oms,avgOms:a.length?oms/a.length:0,monthlyVisits:monthly,visitDay:monthly/hke,projectedCb:a.length,projectedLoad:monthly,projectedOms:oms}});out.pfs=pfs;out.residual=rows.filter(x=>String(x.finalType||'').toUpperCase()==='B2C'&&x.includedFinalPlan!==0);return out};
  try{
   if(!window.ExcelJS||!window.XLSX)throw new Error('Excel engine belum termuat.');window.__RC424_EXPORT_STAGE={phase:'PREPARE',index:0,total:0,at:Date.now()};
-  const f=ensureFTEState(),finalRows=f?.routes?.finalRows?.length?f.routes.finalRows:(state?.editor?.rows||state?.result?.rows||[]);if(!finalRows.length)throw new Error('Final rows belum tersedia.');
-  let t=performance.now();window.v923ReconcileCommercialFrequency?.(finalRows,state?.result?.params||state?.params||{},'EXCEL_CANONICAL_ROWS',{allowM4:true});perf.stages.reconcileMs=performance.now()-t;state.editor=state.editor||{};state.editor.rows=finalRows;state.result.rows=finalRows;state.result.b2c=refreshB2C(state.result.b2c,finalRows,state.result.params);
+  const f=ensureFTEState(),sourceRows=f?.routes?.finalRows?.length?f.routes.finalRows:(state?.editor?.rows||state?.result?.rows||[]),finalRows=(sourceRows||[]).map(x=>({...x}));if(!finalRows.length)throw new Error('Final rows belum tersedia.');
+  let t=performance.now();window.v923ReconcileCommercialFrequency?.(finalRows,state?.result?.params||state?.params||{},'EXCEL_CANONICAL_ROWS',{allowM4:true});perf.stages.reconcileMs=performance.now()-t;state.editor=state.editor||{};state.editor.rows=finalRows.map(x=>({...x}));state.result.rows=finalRows.map(x=>({...x}));state.result.b2c=refreshB2C(state.result.b2c,state.result.rows,state.result.params);
   const wb=new ExcelJS.Workbook(),r=state.result,legacy=window.__TI_LEGACY_EXACT_BUILDERS||{},names=['sheet01','sheet02','sheet03','sheet04','sheet05','sheet06','sheet07','sheet08','sheet09','sheet10','sheet11PreStrategy','sheet11','sheet12','sheet13','sheet14','sheet15'],funcs=[legacy.sheet00,...names.map(n=>window[n])];if(f.routes){const fn=['sheet16FTE','sheet17FTE','sheet18FTE','sheet19FTE','sheet20FTE','sheet21FTE','sheet22FTE','sheet23ProcessLog'];funcs.push(...fn.map(n=>window[n]),legacy.sheet24,window.sheet25FinalSchedule)}const miss=funcs.map((x,i)=>typeof x==='function'?null:i).filter(x=>x!==null);if(miss.length)throw new Error('Workbook builder missing: '+miss.join(','));
   t=performance.now();for(let i=0;i<funcs.length;i++){window.__RC424_EXPORT_STAGE={phase:'BUILDER',index:i,total:funcs.length,name:funcs[i].name||('builder_'+i),at:Date.now()};funcs[i](wb,r)}perf.stages.buildersMs=performance.now()-t;for(const ws of wb.worksheets){ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};ws.properties.defaultRowHeight=18}
   window.__RC424_EXPORT_STAGE={phase:'FAST_WRITER',index:funcs.length,total:funcs.length,name:'SheetJS',at:Date.now()};t=performance.now();const buf=fastWrite(wb);perf.stages.fastWriterMs=performance.now()-t;perf.bytes=buf.byteLength;perf.sheets=wb.worksheets.length;perf.rows=wb.worksheets.reduce((z,w)=>z+w.rowCount,0);
@@ -15319,7 +15336,7 @@ window.__RC424_FINAL_PERFORMANCE_CLOSURE={build:BUILD,releaseProcessingLock,refr
 'use strict';
 const UI=Object.freeze({
   version:'RC4.34',
-  buildId:'v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19',
+  buildId:'v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',
   title:'Territory Intelligence Engine — RC4.34',
   product:'Territory Intelligence Engine',
   subtitle:'Capacity-Reserved Ownership • Mode-Specific Day Authority • Commercial Frequency Authority • Fast Traffic & FTE'
@@ -15501,7 +15518,7 @@ bindExport();ui();if(document.readyState==='loading')document.addEventListener('
 <script id="rc426-manual-edit-transaction-authority">
 (function(){
 'use strict';
-const BUILD='v9.21.33_RC4_33_TRAFFIC_TRANSACTION_MPP_AUTHORITY',VERSION='RC4.33';
+const BUILD='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',VERSION='RC4.34';
 const TX=window.__TI_MANUAL_EDIT_TX=window.__TI_MANUAL_EDIT_TX||{seq:0,promise:null,status:'IDLE',last:null,history:[],routeKeys:new Set()};TX.routeKeys=TX.routeKeys instanceof Set?TX.routeKeys:new Set(TX.routeKeys||[]);
 const STORE=window.__TI_MANUAL_AUTHORITY_STORE=window.__TI_MANUAL_AUTHORITY_STORE instanceof Map?window.__TI_MANUAL_AUTHORITY_STORE:new Map();
 const U=v=>String(v??'').trim().toUpperCase(),rowId=r=>String(r?.outletCode||r?.outletId||r?.kdToko||'');
@@ -15521,33 +15538,151 @@ function ownerRecord(key){return (typeof territoryOwnerCatalog==='function'?terr
 function syncFields(source){const map=new Map((source||[]).map(r=>[rowId(r),r]));for(const a of allCanonicalArrays())for(const r of a){const x=map.get(rowId(r));if(!x)continue;for(const k of manualFields)if(x[k]!==undefined)r[k]=x[k]}enforceStore()}
 function affectedKeys(rows){const out=[];for(const r of rows||[])try{out.push(...rowActiveFTERouteKeys(r))}catch(e){}return[...new Set(out)]}
 function status(kind,html){try{setTerritoryStatus(kind,html)}catch(e){console.log(html)}}
-function forceMap(){try{const e=state.editor;e.deferMapRefresh=false;e.mapRefreshPending=false;e.explicitMapRefreshRequested=true;e.mapDrawToken=(Number(e.mapDrawToken)||0)+1;window.__RC424_REFRESH_DEFERRED_MAP?.(true);if(state.editorMap)drawEditorMap(false);else renderTerritoryEditor?.(state.result)}catch(e){console.warn('Map refresh warning',e)}finally{try{state.editor.explicitMapRefreshRequested=false}catch(e){}}}
+function finalRevision(){const n=Number(state?.tiFinalRevision);return Number.isFinite(n)?n:0}
+function markTerritoryRevision(reason){const rev=finalRevision()+1;state.tiFinalRevision=rev;state.tiFinalRevisionAt=new Date().toISOString();state.tiFinalRevisionReason=String(reason||'TERRITORY_CHANGED');const f=ensureFTEState?.();if(f){f.tiScheduleStatus='STALE';f.tiScheduleStaleReason=state.tiFinalRevisionReason;f.dirtyKeys=f.dirtyKeys instanceof Set?f.dirtyKeys:new Set();if(f.routes){f.routes.lastSuccessfulSyncedAt=f.routes.syncedAt||f.routes.lastSuccessfulSyncedAt||null;f.routes.syncedAt=null;f.routes.scheduleStatus='STALE';f.routes.staleReason=state.tiFinalRevisionReason}}return rev}
+function parityRows(){return (state?.editor?.rows?.length?state.editor.rows:state?.result?.rows)||[]}
+function paritySchedule(){try{return typeof fteFinalScheduleExportRows==='function'?fteFinalScheduleExportRows():window.fteFinalScheduleExportRows?.()||[]}catch(e){return[]}}
+function scheduleParity(rows=parityRows(),schedule=paritySchedule()){
+ const included=(rows||[]).filter(r=>r&&r.includedFinalPlan!==0&&rowId(r)),base=new Map(included.map(r=>[rowId(r),r])),by=new Map();
+ for(const a of schedule||[]){if(!Array.isArray(a)||a[24]===0)continue;const code=String(a[0]||'').trim();if(!code)continue;if(!by.has(code))by.set(code,[]);by.get(code).push(a)}
+ const extras=[...by.keys()].filter(k=>!base.has(k)),missing=[...base.keys()].filter(k=>!by.has(k)),owner=[],portfolio=[],day=[],cycle=[],affected=new Set();
+ const addRowKeys=r=>{try{for(const k of rowActiveFTERouteKeys(r)||[])affected.add(k)}catch(e){}};
+ const addScheduleKey=a=>{const pf=String(a?.[4]||a?.[2]||'').trim(),wk=U(a?.[7]||'W1').match(/W[1-4]/)?.[0]||'W1',dy=normDay(a?.[8])||'D1';if(pf)affected.add(`${pf}|${wk}-${dy}`)};
+ for(const code of extras)for(const a of by.get(code)||[])addScheduleKey(a);for(const code of missing)addRowKeys(base.get(code));
+ for(const [code,r] of base){const arr=by.get(code)||[];if(!arr.length)continue;let om=false,pm=false,dm=false,cm=false;for(const a of arr){if(String(a[2]||'').trim()&&String(a[2]||'').trim()!==String(r.finalOwnerCode||'').trim())om=true;if(String(a[4]||'').trim()&&String(a[4]||'').trim()!==String(r.finalPortfolio||'').trim())pm=true;if(normDay(a[8])&&normDay(a[8])!==normDay(r.routeDay))dm=true;if(normCycle(a[9])&&normCycle(a[9])!==normCycle(r.cycle||r.finalFrequency))cm=true;if(om||pm||dm||cm)addScheduleKey(a)}if(om)owner.push(code);if(pm)portfolio.push(code);if(dm)day.push(code);if(cm)cycle.push(code);if(om||pm||dm||cm)addRowKeys(r)}
+ const mismatch=[...new Set([...owner,...portfolio,...day,...cycle])];return{pass:!extras.length&&!missing.length&&!mismatch.length,rows:base.size,scheduleCodes:by.size,extras,missing,owner,portfolio,day,cycle,mismatch,affectedKeys:[...affected],samples:[...new Set([...extras,...missing,...mismatch])].slice(0,8)}
+}
+function markScheduleStale(f,reason,revision=finalRevision()){if(!f)return;f.tiScheduleStatus='STALE';f.tiScheduleStaleReason=String(reason||'FINAL_SCHEDULE_STALE');f.dirtyKeys=f.dirtyKeys instanceof Set?f.dirtyKeys:new Set(['ALL']);if(f.routes){f.routes.lastSuccessfulSyncedAt=f.routes.syncedAt||f.routes.lastSuccessfulSyncedAt||null;f.routes.syncedAt=null;f.routes.scheduleStatus='STALE';f.routes.staleReason=f.tiScheduleStaleReason;f.routes.sourceRevision=Number(f.routes.sourceRevision)||0;f.routes.targetRevision=revision}}
+function markScheduleSynced(f,revision=finalRevision(),diag=null){if(!f)return;const at=new Date().toISOString();f.tiScheduleStatus='SYNCED';f.tiScheduleStaleReason='';if(f.routes){f.routes.syncedAt=at;f.routes.scheduleStatus='SYNCED';f.routes.staleReason='';f.routes.sourceRevision=revision;f.routes.targetRevision=revision;f.routes.lastParity=diag?{at,rows:diag.rows,scheduleCodes:diag.scheduleCodes,mismatch:diag.mismatch.length,missing:diag.missing.length,extras:diag.extras.length}:null}}
+function parityError(diag,prefix='Final Schedule belum sinkron'){const e=new Error(`${prefix}: ${diag.mismatch.length} mapping berbeda, ${diag.missing.length} outlet hilang, ${diag.extras.length} outlet ekstra${diag.samples.length?`; contoh ${diag.samples.slice(0,5).join(', ')}`:''}.`);e.code='FINAL_SCHEDULE_PARITY';e.parity=diag;return e}
+function captureManualViewport(){
+ const mapEl=document.querySelector('#editorMap'),actionEl=document.querySelector('#bulkApply'),anchor=mapEl||actionEl,m=state?.editorMap;
+ let center=null,zoom=null;try{if(m){const c=m.getCenter();center={lat:c.lat,lng:c.lng};zoom=m.getZoom()}}catch(_){}
+ return{scrollX:window.scrollX,scrollY:window.scrollY,anchorId:anchor?.id||'',anchorTop:anchor?.getBoundingClientRect?.().top??null,center,zoom}
+}
+function restoreManualViewport(v){
+ if(!v)return;const restore=()=>{try{const m=state?.editorMap;if(m&&v.center&&Number.isFinite(v.zoom))m.setView([v.center.lat,v.center.lng],v.zoom,{animate:false})}catch(_){}
+  try{const anchor=(v.anchorId&&document.getElementById(v.anchorId))||document.querySelector('#editorMap')||document.querySelector('#bulkApply');if(anchor&&v.anchorTop!=null){const delta=anchor.getBoundingClientRect().top-v.anchorTop;if(Math.abs(delta)>.5)window.scrollBy({left:0,top:delta,behavior:'auto'})}else window.scrollTo({left:v.scrollX,top:v.scrollY,behavior:'auto'})}catch(_){}};
+ requestAnimationFrame(()=>{restore();setTimeout(restore,80);setTimeout(restore,260)})
+}
+function forceMap(view=null){try{const e=state.editor;e.deferMapRefresh=false;e.mapRefreshPending=false;e.explicitMapRefreshRequested=true;e.mapDrawToken=(Number(e.mapDrawToken)||0)+1;
+ // B40 previously called refreshDeferredMap(true) => drawEditorMap(true), then drawEditorMap(false) again.
+ // Manual edits need one marker refresh only; never fitBounds/recenter the user's map here.
+ if(state.editorMap)drawEditorMap(false);else renderTerritoryEditor?.(state.result)}catch(e){console.warn('Map refresh warning',e)}finally{try{state.editor.explicitMapRefreshRequested=false}catch(e){}}restoreManualViewport(view)}
+function markLadderDirtyQuiet(reason='Manual/lasso edit committed; recompute the selected MPP candidate before ladder export.'){
+ try{
+  const L=window.__SAEG_RC3_LADDER,W=L?.state?.();if(!W)return false;const c=(W.candidates||[]).find(x=>x.Candidate_ID===W.selectedId);if(!c)return false;
+  c.Candidate_Dirty=true;c.Candidate_Status='DIRTY_REQUIRES_RECOMPUTE';c.Last_Error=reason;W.manualDirtyLog=Array.isArray(W.manualDirtyLog)?W.manualDirtyLog:[];W.manualDirtyLog.push({at:new Date().toISOString(),candidate:c.Candidate_MPP,reason});
+  window.__TI_B401_LADDER_DIRTY_UI_PENDING=true;const box=document.querySelector('#rc3MppLadder');
+  if(box&&!box.__b401DirtyObserver&&typeof IntersectionObserver==='function'){const io=new IntersectionObserver(entries=>{if(!window.__TI_B401_LADDER_DIRTY_UI_PENDING||!entries.some(e=>e.isIntersecting))return;window.__TI_B401_LADDER_DIRTY_UI_PENDING=false;try{L.render?.()}catch(e){console.warn('Deferred ladder dirty render failed',e)}},{root:null,rootMargin:'180px 0px 180px 0px',threshold:0});io.observe(box);box.__b401DirtyObserver=io}
+  return true
+ }catch(e){console.warn('Quiet ladder dirty update failed',e);return false}
+}
 function validateOwner(rows,rec){if(!rec)return'Portfolio tujuan tidak ditemukan.';const t=[...new Set(rows.map(r=>U(r.finalType)).filter(Boolean))];if(t.length>1)return'Seleksi mencampur tipe sales. Pisahkan B2C dan SAEP.';if(t[0]&&U(rec.finalType)!==t[0])return`Move ${t[0]} ke ${U(rec.finalType)||'UNKNOWN'} tidak diperbolehkan melalui lasso.`;return''}
-async function syncFte(keys,txId){const f=ensureFTEState?.();if(!f)return{skipped:true,reason:'FTE state unavailable'};f.manualSyncPending=true;f.manualSyncTxId=txId;f.dirtyKeys=new Set(keys.length?keys:['ALL']);f.routeCache?.clear?.();f.routePlanCache?.clear?.();if(!f.lookups||!Object.keys(f.depots||{}).length)return{skipped:true,reason:'Historical FTE / depot point belum tersedia'};await new Promise(r=>setTimeout(r,0));for(const k of keys)TX.routeKeys.add(k);await refreshAffectedFTEAfterManualEdit(keys);for(const k of keys)TX.routeKeys.delete(k);enforceStore();const out=f.routes;f.dirtyKeys=new Set();if(f.routes){f.routes.signature=typeof fteRouteSignature==='function'?fteRouteSignature():f.routes.signature;f.routes.source=(f.routes.source||'LATEST FINAL TERRITORY')+' • MANUAL AUTHORITY';f.routes.syncedAt=new Date().toISOString();f.routes.manualAuthorityCount=STORE.size}return{skipped:false,routes:out}}
+async function syncFte(keys,txId,revision=finalRevision()){
+ const f=ensureFTEState?.();if(!f)return{skipped:true,reason:'FTE state unavailable'};
+ const dirty=[...new Set((keys||[]).filter(k=>k&&k!=='ALL'))];
+ if(!dirty.length)return{skipped:true,reason:'Tidak ada affected route key untuk divalidasi.',revision};
+ f.manualSyncPending=true;f.manualSyncTxId=txId;f.dirtyKeys=new Set(dirty);f.routeCache?.clear?.();f.routePlanCache?.clear?.();markScheduleStale(f,'MANUAL_FTE_SYNC_PENDING',revision);
+ if(!f.lookups||!Object.keys(f.depots||{}).length)return{skipped:true,reason:'Historical FTE / depot point belum tersedia',revision};
+ await new Promise(r=>setTimeout(r,0));for(const k of dirty)TX.routeKeys.add(k);
+ const rebuildKey=(key,groups,meta,work,max)=>{
+   const owner=String(key||'').split('|')[0],m=meta[owner],list=groups[key]||[];
+   if(!m||!list.length){delete work[key];delete max[key];return false}
+   work[key]=fteFinalBuildRoute(list,m,key,FTE_SCENARIO_WORK);
+   max[key]=fteFinalBuildRoute(list,m,key,FTE_SCENARIO_MAX);
+   return true
+ };
+ try{
+   enforceStore();
+   const rows=(typeof fteRowsSource==='function'?fteRowsSource():parityRows())||[];applyStoreTo(rows);syncFields(rows);
+   if(!f.routes||!f.routes.routes)throw new Error('Final route tree belum tersedia untuk targeted manual validation.');
+   const groups=fteFinalGroups(rows),meta=fteFinalMetaFromRows(rows),work=f.routes.routes[FTE_SCENARIO_WORK]??={},max=f.routes.routes[FTE_SCENARIO_MAX]??={};
+   f.routes.routes[FTE_SCENARIO_WORK]=work;f.routes.routes[FTE_SCENARIO_MAX]=max;
+   let rebuilt=0;
+   for(let i=0;i<dirty.length;i++){if(rebuildKey(dirty[i],groups,meta,work,max))rebuilt++;if(i%2===1)await (typeof fteYieldUI==='function'?fteYieldUI(0):new Promise(r=>setTimeout(r,0)))}
+   f.routes.meta=meta;f.routes.finalRows=clonePlain(rows);f.finalRows=clonePlain(rows);applyStoreTo(f.routes.finalRows);applyStoreTo(f.finalRows);
+   let diag=scheduleParity();
+   if(!diag.pass){
+     const repair=[...new Set([...(diag.affectedKeys||[]),...dirty])].filter(k=>k&&k!=='ALL'&&!dirty.includes(k));
+     const cap=Math.max(24,dirty.length*6);
+     if(repair.length>cap){const e=parityError(diag,`Targeted validation menemukan ${repair.length} stale route di luar edit lokal; full-FTE otomatis sengaja tidak dijalankan.`);e.code='MANUAL_TARGETED_REPAIR_SCOPE_EXCEEDED';throw e}
+     for(let i=0;i<repair.length;i++){if(rebuildKey(repair[i],groups,meta,work,max))rebuilt++;if(i%2===1)await (typeof fteYieldUI==='function'?fteYieldUI(0):new Promise(r=>setTimeout(r,0)))}
+     f.routes.finalRows=clonePlain(rows);f.finalRows=clonePlain(rows);applyStoreTo(f.routes.finalRows);applyStoreTo(f.finalRows);diag=scheduleParity();
+   }
+   if(!diag.pass)throw parityError(diag,'Targeted route validation selesai tetapi Final Schedule masih berbeda dari WebView');
+   f.dirtyKeys=new Set();f.routes.signature=typeof fteRouteSignature==='function'?fteRouteSignature():f.routes.signature;f.routes.source=(f.routes.source||'LATEST FINAL TERRITORY')+' • MANUAL TARGETED ROUTE SYNC';f.routes.manualAuthorityCount=STORE.size;f.routes.manualTargetedRouteCount=rebuilt;markScheduleSynced(f,revision,diag);
+   return{skipped:false,routes:f.routes,revision,parity:diag,targeted:true,rebuiltRoutes:rebuilt}
+ }catch(e){markScheduleStale(f,e?.message||e,revision);throw e}finally{for(const k of dirty)TX.routeKeys.delete(k)}
+}
+async function fullFteRebuildAndAssert(reason='MANUAL_FULL_RECONCILE',revision=finalRevision()){
+ const f=ensureFTEState?.();if(!f)throw new Error('FTE state tidak tersedia.');
+ if(!f.lookups||!Object.keys(f.depots||{}).length)throw new Error('Historical FTE dan Titik Depo wajib tersedia sebelum perubahan manual dipublikasikan sebagai Final.');
+ const fn=window.computeFTERoutes||globalThis.computeFTERoutes;if(typeof fn!=='function')throw new Error('FTE route engine tidak tersedia.');
+ markScheduleStale(f,reason,revision);f.dirtyKeys=new Set(['ALL']);
+ await fn({force:true,seamless:true,autoRepair:false,scopeType:'ALL',forceFullManual:true});
+ enforceStore();syncFields(parityRows());const diag=scheduleParity();if(!diag.pass)throw parityError(diag,'Full FTE reconcile selesai tetapi Final Schedule masih berbeda dari WebView');
+ f.dirtyKeys=new Set();markScheduleSynced(f,revision,diag);return{skipped:false,full:true,revision,parity:diag,routes:f.routes};
+}
 async function applyManualEdit(){
- if(TX.promise)return TX.promise;const e=state?.editor,btn=document.querySelector('#bulkApply');if(!e)return;
+ if(TX.promise)return TX.promise;const e=state?.editor,btn=document.querySelector('#bulkApply');if(!e)return;const uiView=captureManualViewport();
  const rows=(e.rows||[]).filter(r=>e.selected?.has?.(r.outletCode));if(!rows.length){alert('Pilih outlet dulu.');return}
  const day=normDay(document.querySelector('#bulkDay')?.value),cycle=normCycle(document.querySelector('#bulkCycle')?.value),ownerKey=document.querySelector('#bulkOwner')?.value||'',reason=document.querySelector('#bulkReason')?.value||'Route refinement';if(!day&&!cycle&&!ownerKey){alert('Pilih minimal Route Day, Cycle, atau Move Owner.');return}
  const rec=ownerKey?ownerRecord(ownerKey):null,err=ownerKey?validateOwner(rows,rec):'';if(err){alert(err);return}
- const id=++TX.seq,start=performance.now(),before=affectedKeys(rows);TX.status='APPLYING';if(btn){btn.disabled=true;btn.textContent='Applying…'}
- const p=(async()=>{pushExtendedUndo();const now=new Date().toISOString();
-  for(const r of rows){const traffic=isTrafficRow(r);if(day){r.routeDay=day;if(traffic){r.trafficDayAuthority=day;r.trafficDayAuthoritySource='RC426_MANUAL_USER';r.trafficDayAuthorityLocked=true;r.trafficDayAuthorityBuild=BUILD;r.manualDayAuthorityLocked=true}}if(rec){Object.assign(r,{finalPortfolio:rec.portfolio,finalOwnerCode:rec.ownerCode,finalOwnerName:rec.ownerName,finalType:rec.finalType,blockingPortfolio:rec.portfolio,blockingOwnerCode:rec.ownerCode,blockingOwnerName:rec.ownerName,manualOwnerAuthorityLocked:true});if(traffic){r.blockingMode='TRAFFIC_DAY_FIRST';r.territoryOwnerMethod='TRAFFIC_DAY_FIRST_MANUAL_AUTHORITY'}}if(cycle){Object.assign(r,{cycle,finalCycle:cycle,finalFrequency:baseFrequency(cycle),manualCycleAuthority:baseFrequency(cycle),manualCycleAuthorityLocked:true,cycleLocked:true,frequencyChangeReason:'MANUAL_CYCLE_OVERRIDE',reasonCode:'MANUAL_CYCLE_OVERRIDE'})}if(traffic)r.trafficOwnerSlot=`${r.finalPortfolio}|${normDay(r.trafficDayAuthority||r.routeDay)}`;Object.assign(r,{manualTerritoryLock:true,manualEditAuthority:'USER_MANUAL',manualEditVersion:BUILD,manualEditAt:now,manualEditReason:reason});r.manualReason=(r.manualReason?r.manualReason+' | ':'')+`MANUAL ${reason}`;r.reviewFlag=(r.reviewFlag?r.reviewFlag+' | ':'')+'MANUAL_AUTHORITY';storeRecord(r)}
-  enforceStore();const after=affectedKeys(rows),keys=[...new Set([...before,...after])];for(const k of keys)TX.routeKeys.add(k);e.changes=Array.isArray(e.changes)?e.changes:[];e.changes.push({time:new Date().toLocaleString('id-ID'),action:'MANUAL_LASSO_TRANSACTION',count:rows.length,reason,day:day||'NO_CHANGE',cycle:cycle||'NO_CHANGE',owner:ownerKey||'NO_CHANGE',transactionId:id});syncFields(e.rows);try{syncActiveScenarioFromCurrentState?.('RC426 MANUAL/LASSO — FTE SYNC PENDING')}catch(x){}e.selected.clear();forceMap();renderEditorSidebarSafe?.();renderOptimizationStatus?.();status('good',`✅ ${rows.length} outlet sudah dipindahkan dan dikunci. Menyinkronkan ${keys.length} route FTE…`);
-  let fte={};try{fte=await syncFte(keys,id);enforceStore();syncFields(state.editor.rows);forceMap();renderEditorSidebarSafe?.();renderOptimizationStatus?.();try{syncActiveScenarioFromCurrentState?.('RC426 MANUAL/LASSO + FTE COMMITTED')}catch(x){}status('good',fte.skipped?`✅ ${rows.length} outlet sudah dipindahkan. FTE belum dihitung ulang: ${fte.reason}. Manual result tetap tersimpan.`:`✅ Manual/lasso committed: ${rows.length} outlet, ${keys.length} route, FTE dan final result sinkron.`)}catch(x){console.error('RC4.33 manual FTE sync failed',x);enforceStore();forceMap();status('warn',`✅ ${rows.length} outlet tetap sudah dipindahkan. FTE gagal dan tidak me-rollback data: ${String(x?.message||x)}.`);fte={error:String(x?.message||x)}}finally{try{const f=ensureFTEState?.();if(f){f.manualSyncPending=false;f.manualSyncTxId=null}}catch(x){}}
-  const recTx={id,at:now,count:rows.length,day,cycle,owner:ownerKey,reason,affectedRoutes:keys.length,fteSkipped:!!fte.skipped,fteError:fte.error||'',durationMs:+(performance.now()-start).toFixed(1)};TX.last=recTx;TX.history.push(recTx);TX.status=fte.error?'COMMITTED_FTE_WARNING':'COMMITTED';window.__TI_MANUAL_EDIT_AUDIT=recTx;try{window.__SAEG_RC3_LADDER?.markDirty?.('Manual/lasso edit committed; recompute the selected MPP candidate before ladder export.')}catch(x){}return recTx})();TX.promise=p;try{return await p}finally{TX.promise=null;if(btn){btn.disabled=false;btn.textContent='Apply to Selected'}}
+ const committedRuntime=window.__SAEG_RC4?.captureRuntime?.(),committedRevision=finalRevision();if(!committedRuntime)throw new Error('Committed runtime tidak dapat dibekukan sebelum manual transaction.');
+ const id=++TX.seq,start=performance.now(),before=affectedKeys(rows),attemptCodes=rows.map(rowId);TX.status='VALIDATING_DRAFT';if(btn){btn.disabled=true;btn.textContent='Validating…'}
+ const p=(async()=>{const now=new Date().toISOString();let revision=committedRevision,keys=[],fte={},committed=false,firstFteError='';
+  try{
+   pushExtendedUndo();
+   for(const r of rows){const traffic=isTrafficRow(r);if(day){r.routeDay=day;if(traffic){r.trafficDayAuthority=day;r.trafficDayAuthoritySource='RC426_MANUAL_USER';r.trafficDayAuthorityLocked=true;r.trafficDayAuthorityBuild=BUILD;r.manualDayAuthorityLocked=true}}if(rec){Object.assign(r,{finalPortfolio:rec.portfolio,finalOwnerCode:rec.ownerCode,finalOwnerName:rec.ownerName,finalType:rec.finalType,blockingPortfolio:rec.portfolio,blockingOwnerCode:rec.ownerCode,blockingOwnerName:rec.ownerName,manualOwnerAuthorityLocked:true});if(traffic){r.blockingMode='TRAFFIC_DAY_FIRST';r.territoryOwnerMethod='TRAFFIC_DAY_FIRST_MANUAL_AUTHORITY'}}if(cycle){Object.assign(r,{cycle,finalCycle:cycle,finalFrequency:baseFrequency(cycle),manualCycleAuthority:baseFrequency(cycle),manualCycleAuthorityLocked:true,cycleLocked:true,frequencyChangeReason:'MANUAL_CYCLE_OVERRIDE',reasonCode:'MANUAL_CYCLE_OVERRIDE'})}if(traffic)r.trafficOwnerSlot=`${r.finalPortfolio}|${normDay(r.trafficDayAuthority||r.routeDay)}`;Object.assign(r,{manualTerritoryLock:true,manualEditAuthority:'USER_MANUAL',manualEditVersion:BUILD,manualEditAt:now,manualEditReason:reason});r.manualReason=(r.manualReason?r.manualReason+' | ':'')+`MANUAL ${reason}`;r.reviewFlag=(r.reviewFlag?r.reviewFlag+' | ':'')+'MANUAL_AUTHORITY';storeRecord(r)}
+   enforceStore();const after=affectedKeys(rows);keys=[...new Set([...before,...after])];revision=markTerritoryRevision(`MANUAL_LASSO_TRANSACTION:${id}`);for(const k of keys)TX.routeKeys.add(k);syncFields(e.rows);
+   status('good',`⏳ Memvalidasi ${rows.length} outlet terhadap ${keys.length} route FTE sebelum perubahan dipublikasikan…`);
+   try{fte=await syncFte(keys,id,revision);if(fte?.skipped)throw new Error(fte.reason||'FTE final belum tersedia.')}catch(first){firstFteError=String(first?.message||first);console.warn('Targeted manual FTE validation rejected; full-FTE escalation disabled for local edit',first);throw first}
+   enforceStore();syncFields(state.editor.rows);const diag=scheduleParity();if(!diag.pass)throw parityError(diag,'Manual transaction belum boleh commit karena Final Schedule belum identik');
+   e.changes=Array.isArray(e.changes)?e.changes:[];e.changes.push({time:new Date().toLocaleString('id-ID'),action:'MANUAL_LASSO_TRANSACTION',count:rows.length,reason,day:day||'NO_CHANGE',cycle:cycle||'NO_CHANGE',owner:ownerKey||'NO_CHANGE',transactionId:id,revision});
+   try{syncActiveScenarioFromCurrentState?.('RC426 MANUAL/LASSO + ATOMIC FTE COMMITTED')}catch(x){}e.selected.clear();forceMap(uiView);renderOptimizationStatus?.();committed=true;TX.pendingDraft=null;
+   status('good',`✅ Manual/lasso committed: ${rows.length} outlet. Final WebView dan Final Schedule sinkron (mismatch 0).`);
+  }catch(x){
+   console.error('RC4.34 atomic manual commit rejected; restoring last valid final',x);
+   try{window.__SAEG_RC4?.restoreRuntime?.(committedRuntime,{render:false})}catch(re){console.error('Atomic runtime restore failed',re)}
+   state.tiFinalRevision=committedRevision;rebuildStore(state?.editor?.rows||[]);enforceStore();try{const f=ensureFTEState?.();if(f){f.manualSyncPending=false;f.manualSyncTxId=null;const d=scheduleParity();if(d.pass)markScheduleSynced(f,committedRevision,d)}}catch(re){}
+   TX.pendingDraft={id,at:now,count:attemptCodes.length,codes:attemptCodes,day,cycle,owner:ownerKey,reason,error:String(x?.message||x)};forceMap(uiView);renderOptimizationStatus?.();
+   status('warn',`↩ Penyesuaian belum dipublikasikan karena route validation belum dapat diselesaikan. Final plan sebelumnya tetap utuh dan export-safe; tidak ada state FTE parsial yang disimpan.`);
+   fte={error:String(x?.message||x),rolledBack:true};
+  }finally{for(const k of keys)TX.routeKeys.delete(k);try{const f=ensureFTEState?.();if(f){f.manualSyncPending=false;f.manualSyncTxId=null}}catch(x){}}
+  const diag=scheduleParity(),recTx={id,at:now,count:attemptCodes.length,day,cycle,owner:ownerKey,reason,revision:committed?revision:committedRevision,affectedRoutes:keys.length,committed,rolledBack:!committed,fteFallback:!!firstFteError,fteError:fte.error||'',scheduleStatus:ensureFTEState?.()?.tiScheduleStatus||'',parity:{pass:diag.pass,mismatch:diag.mismatch.length,missing:diag.missing.length,extras:diag.extras.length},durationMs:+(performance.now()-start).toFixed(1)};TX.last=recTx;TX.history.push(recTx);TX.status=committed?'COMMITTED':'DRAFT_REJECTED_FINAL_PRESERVED';window.__TI_MANUAL_EDIT_AUDIT=recTx;if(committed)try{markLadderDirtyQuiet('Manual/lasso edit committed; recompute the selected MPP candidate before ladder export.');restoreManualViewport(uiView)}catch(x){}return recTx})();TX.promise=p;try{return await p}finally{TX.promise=null;if(btn){btn.disabled=false;btn.textContent='Apply to Selected'}}
 }
-async function undoManual(){if(TX.promise)return TX.promise;const e=state?.editor,snap=e?.undo?.pop?.();if(!snap){alert('Tidak ada undo step.');return}const b=document.querySelector('#undoEdit');if(b){b.disabled=true;b.textContent='Undoing…'}try{restoreSnapshot(snap);rebuildStore(e.rows);enforceStore();e.changes.push({time:new Date().toLocaleString('id-ID'),action:'UNDO_MANUAL_TRANSACTION',count:0,reason:'Undo last manual territory edit'});syncFields(e.rows);e.selected.clear();forceMap();const f=ensureFTEState?.();if(f){f.routes=null;f.finalRows=null;f.dirtyKeys=new Set(['ALL']);f.routeCache?.clear?.();f.routePlanCache?.clear?.()}try{syncActiveScenarioFromCurrentState?.('RC426 MANUAL UNDO — FTE STALE')}catch(x){}status('warn','↩ Manual edit di-undo. Territory kembali; FTE ditandai stale.');try{window.__SAEG_RC3_LADDER?.markDirty?.('Manual edit undo changed the selected candidate; recompute required.')}catch(x){}}finally{if(b){b.disabled=false;b.textContent='Undo'}}}
-function capture(ev){const b=ev.target?.closest?.('#bulkApply,#undoEdit,#btnExcel,#editorExportExcelTop,#btnExport');if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();if(b.id==='bulkApply')applyManualEdit();else if(b.id==='undoEdit')undoManual();else manualAwareExport()}
+async function reconcileFinalSchedule({reason='FINAL_EXPORT_PREFLIGHT'}={}){
+ if(TX.promise)await TX.promise;enforceStore();const f=ensureFTEState?.(),revision=finalRevision(),before=scheduleParity();
+ if(before.pass){if(f?.routes)markScheduleSynced(f,revision,before);return{ok:true,repaired:false,revision,before,after:before}}
+ if(!f)return{ok:false,repaired:false,revision,before,after:before,message:'FTE state tidak tersedia untuk menyinkronkan Final Schedule.'};
+ markScheduleStale(f,reason,revision);
+ if(!f.lookups||!Object.keys(f.depots||{}).length)return{ok:false,repaired:false,revision,before,after:before,message:`Final Schedule berbeda dari WebView (${before.mismatch.length} mapping; ${before.missing.length} missing; ${before.extras.length} extra), tetapi Historical FTE/Titik Depo belum tersedia untuk auto-repair.`};
+ const dirty=[...(f.dirtyKeys instanceof Set?f.dirtyKeys:[])],keys=[...new Set([...before.affectedKeys,...dirty.filter(k=>k&&k!=='ALL')])],full=!f.routes||dirty.includes('ALL')||!keys.length;
+ status('good',`⏳ Final Schedule tidak sinkron (${before.mismatch.length+before.missing.length+before.extras.length} outlet). Menjalankan auto-repair ${full?'full FTE':keys.length+' route'} sebelum ${reason==='JKS_EXPORT'?'Export JKS':'final export'}…`);
+ const runFull=async()=>{const fn=window.computeFTERoutes||globalThis.computeFTERoutes;if(typeof fn!=='function')throw new Error('FTE route engine tidak tersedia.');return fn({force:true,seamless:true,autoRepair:false,scopeType:'ALL',forceFullManual:true})};
+ try{
+  if(full)await runFull();else{try{await refreshAffectedFTEAfterManualEdit(keys)}catch(first){console.warn('Incremental final schedule repair incomplete; escalating to full FTE',first);await runFull()}}
+  enforceStore();syncFields(parityRows());let after=scheduleParity();if(!after.pass&&!full){await runFull();enforceStore();syncFields(parityRows());after=scheduleParity()}
+  if(!after.pass)throw parityError(after,'Auto-repair FTE sudah dijalankan tetapi Final Schedule masih berbeda dari WebView');
+  f.dirtyKeys=new Set();markScheduleSynced(f,revision,after);status('good',`✅ Final Schedule auto-repair PASS. ${after.rows} outlet WebView = Final Schedule; owner/day/cycle mismatch 0.`);return{ok:true,repaired:true,revision,before,after,mode:full?'FULL':'AFFECTED_ROUTES'}
+ }catch(e){const after=scheduleParity();markScheduleStale(f,e?.message||e,revision);const message=`Auto-repair Final Schedule gagal. WebView tetap dipertahankan; export diblok agar JKS tidak salah. Remaining: ${after.mismatch.length} mapping, ${after.missing.length} missing, ${after.extras.length} extra${after.samples.length?`; contoh ${after.samples.slice(0,5).join(', ')}`:''}. Cause: ${String(e?.message||e)}`;status('warn','⚠️ '+message);return{ok:false,repaired:true,revision,before,after,error:String(e?.message||e),message}}
+}
+window.__TI_FINAL_SCHEDULE_PARITY=scheduleParity;window.__TI_RECONCILE_FINAL_SCHEDULE=reconcileFinalSchedule;
+async function undoManual(){if(TX.promise)return TX.promise;const e=state?.editor;if(!e?.undo?.length){alert('Tidak ada undo step.');return}const uiView=captureManualViewport();const b=document.querySelector('#undoEdit'),committedRuntime=window.__SAEG_RC4?.captureRuntime?.(),committedRevision=finalRevision();if(!committedRuntime)throw new Error('Committed runtime tidak dapat dibekukan sebelum undo.');if(b){b.disabled=true;b.textContent='Undoing…'}
+ const p=(async()=>{try{const snap=e.undo.pop();restoreSnapshot(snap);rebuildStore(e.rows);enforceStore();syncFields(e.rows);const revision=markTerritoryRevision('UNDO_MANUAL_TRANSACTION');status('good','⏳ Memvalidasi undo terhadap full FTE sebelum dipublikasikan…');await fullFteRebuildAndAssert('UNDO_MANUAL_ATOMIC_RECONCILE',revision);const diag=scheduleParity();if(!diag.pass)throw parityError(diag,'Undo belum boleh commit');e.changes=Array.isArray(e.changes)?e.changes:[];e.changes.push({time:new Date().toLocaleString('id-ID'),action:'UNDO_MANUAL_TRANSACTION',count:0,reason:'Undo last manual territory edit',revision});e.selected.clear();try{syncActiveScenarioFromCurrentState?.('RC426 MANUAL UNDO + FTE COMMITTED')}catch(x){}forceMap(uiView);status('good','↩ Undo committed. Final WebView dan Final Schedule tetap sinkron (mismatch 0).');TX.status='UNDO_COMMITTED';return{committed:true,revision,parity:diag}}catch(x){console.error('Atomic undo rejected; restoring last valid final',x);try{window.__SAEG_RC4?.restoreRuntime?.(committedRuntime,{render:false})}catch(re){}state.tiFinalRevision=committedRevision;rebuildStore(state?.editor?.rows||[]);enforceStore();const diag=scheduleParity();try{const f=ensureFTEState?.();if(f&&diag.pass)markScheduleSynced(f,committedRevision,diag)}catch(re){}forceMap(uiView);status('warn','↩ Undo belum diterapkan karena route validation belum selesai. Final plan sebelumnya tetap utuh dan export-safe.');TX.status='UNDO_REJECTED_FINAL_PRESERVED';return{committed:false,error:String(x?.message||x),parity:diag}}finally{if(b){b.disabled=false;b.textContent='Undo'}}})();TX.promise=p;try{return await p}finally{TX.promise=null}}
+
+function capture(ev){const b=ev.target?.closest?.('#bulkApply,#undoEdit,#btnExcel,#editorExportExcelTop,#btnExport,#btnJKSFinal');if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();if(b.id==='bulkApply'){const fn=window.v926ApplyManualEdit||window.bulkApply||applyManualEdit;Promise.resolve(fn()).catch(x=>{console.error('[B40 manual apply]',x);status('warn',`Penyesuaian gagal divalidasi: ${esc(x?.message||x)}`)})}else if(b.id==='undoEdit'){const fn=window.v926UndoManualEdit||window.undoEditor||undoManual;Promise.resolve(fn()).catch(x=>console.error('[B40 manual undo]',x))}else if(b.id==='btnJKSFinal')manualAwareJKSExport();else manualAwareExport()}
 document.addEventListener('click',capture,true);
 function rebind(){installManualHardGuard();installManualFteGuard();installManualExportGuard();window.bulkApply=applyManualEdit;try{bulkApply=applyManualEdit}catch(x){}window.undoEditor=undoManual;try{undoEditor=undoManual}catch(x){}const b=document.querySelector('#bulkApply');if(b)b.onclick=null;const u=document.querySelector('#undoEdit');if(u)u.onclick=null;document.title=`Territory Intelligence Engine — ${VERSION}`;for(const badge of document.querySelectorAll('.ti-build-version,[data-build-badge]')){badge.textContent=VERSION;badge.title=`Build ${BUILD}`};const h=document.querySelector('.brand h1');if(h)h.textContent='Territory Intelligence Engine';const p=document.querySelector('.brand p');if(p)p.textContent='Capacity-Reserved Ownership • Manual Edit Transaction Authority • Orphan-Free Traffic • Commercial Frequency • Final Excel Parity';document.documentElement.dataset.engineBuild=BUILD;window.__SAEG_BUILD_ID=BUILD}
-const DIRECT_EXPORT=window.__RC425_DIRECT_EXPORT||window.__RC424_EXPORT_AUTHORITY?.exportExcel||window.exportExcel;async function manualAwareExport(){if(TX.promise)await TX.promise;enforceStore();try{const f=ensureFTEState?.();if(f?.manualSyncPending&&TX.promise)await TX.promise}catch(x){}enforceStore();if(typeof DIRECT_EXPORT!=='function')throw new Error('Final Excel exporter tidak tersedia.');return DIRECT_EXPORT.apply(this,arguments)}function installManualExportGuard(){window.exportExcel=manualAwareExport;try{globalThis.exportExcel=manualAwareExport;exportExcel=manualAwareExport}catch(x){}for(const b of document.querySelectorAll('#btnExcel,#editorExportExcelTop,#btnExport'))b.onclick=manualAwareExport}installManualExportGuard();
+const DIRECT_EXPORT=window.__RC425_DIRECT_EXPORT||window.__RC424_EXPORT_AUTHORITY?.exportExcel||window.exportExcel,DIRECT_JKS_EXPORT=window.__TI_FINAL_EXPORT_AUTHORITY?.exportJKS||window.__JKS_FINAL_EXPORT?.export||window.exportJKSFinal;async function manualAwareExport(){if(TX.promise)await TX.promise;enforceStore();try{const f=ensureFTEState?.();if(f?.manualSyncPending&&TX.promise)await TX.promise}catch(x){}enforceStore();const fn=window.__TI_FINAL_EXPORT_AUTHORITY?.snapshotExportExcel||window.__TI_FINAL_EXPORT_AUTHORITY?.exportExcel||DIRECT_EXPORT;if(typeof fn!=='function')throw new Error('Final Excel exporter tidak tersedia.');return fn.apply(this,arguments)}async function manualAwareJKSExport(){if(TX.promise)await TX.promise;enforceStore();const fn=window.__TI_FINAL_EXPORT_AUTHORITY?.snapshotExportJKS||window.__TI_FINAL_EXPORT_AUTHORITY?.exportJKS||DIRECT_JKS_EXPORT;if(typeof fn!=='function')throw new Error('JKS Final exporter tidak tersedia.');return fn.apply(this,arguments)}function installManualExportGuard(){window.exportExcel=manualAwareExport;window.exportJKSFinal=manualAwareJKSExport;try{globalThis.exportExcel=manualAwareExport;exportExcel=manualAwareExport}catch(x){}for(const b of document.querySelectorAll('#btnExcel,#editorExportExcelTop,#btnExport'))b.onclick=manualAwareExport;const j=document.querySelector('#btnJKSFinal');if(j)j.onclick=manualAwareJKSExport}installManualExportGuard();
 // FTE source/repair/hard-closure guards make the user edit immutable during any later rerun.
-try{const base=fteRowsSource;const w=function(){enforceStore();const rows=base.apply(this,arguments);applyStoreTo(rows);return rows};window.fteRowsSource=w;fteRowsSource=w}catch(x){console.warn('RC4.33 source guard unavailable',x)}
-function installManualHardGuard(){try{const base=window.v92112HardCapacityClosure||globalThis.v92112HardCapacityClosure;if(typeof base!=='function'||base.__rc426ManualAudit)return;const w=function(rows,meta,cap=40){if(!STORE.size)return base.apply(this,arguments);applyStoreTo(rows);const b2c=(rows||[]).filter(r=>U(r?.finalType)==='B2C'),cells=typeof weeklyDailyCells==='function'?weeklyDailyCells(b2c):[],overloaded=cells.filter(x=>Number(x.total)>cap),maxCell=Math.max(0,...cells.map(x=>Number(x.total)||0));return{changes:[],diagnostics:[{stage:'MANUAL_AUTHORITY_CAPACITY_AUDIT',manualRows:STORE.size,maxCell,overloaded:overloaded.length}],weeklyGeography:{maxCell,overloaded,manualAuthority:true},overloaded,closed:overloaded.length===0,converted:0,m4WeekMoves:0,maxCell,manualAuthority:true}};w.__rc426ManualAudit=true;window.v92112HardCapacityClosure=w;try{globalThis.v92112HardCapacityClosure=w;v92112HardCapacityClosure=w}catch(x){}}catch(x){console.warn('RC4.33 manual hard-cap audit unavailable',x)}}
+try{const base=window.fteRowsSource||globalThis.fteRowsSource;if(typeof base!=='function')throw new Error('fteRowsSource unavailable');const w=function(){enforceStore();const rows=base.apply(this,arguments);applyStoreTo(rows);return rows};w.__rc426ManualSourceGuard=true;w.__tiBase=base;window.fteRowsSource=w;try{globalThis.fteRowsSource=w}catch(_){}}catch(x){console.warn('RC4.34 source guard unavailable',x)}
+function installManualHardGuard(){try{const base=window.v92112HardCapacityClosure||globalThis.v92112HardCapacityClosure;if(typeof base!=='function'||base.__rc426ManualAudit)return;const w=function(rows,meta,cap=40){if(!STORE.size)return base.apply(this,arguments);applyStoreTo(rows);const b2c=(rows||[]).filter(r=>U(r?.finalType)==='B2C'),cells=typeof weeklyDailyCells==='function'?weeklyDailyCells(b2c):[],overloaded=cells.filter(x=>Number(x.total)>cap),maxCell=Math.max(0,...cells.map(x=>Number(x.total)||0));return{changes:[],diagnostics:[{stage:'MANUAL_AUTHORITY_CAPACITY_AUDIT',manualRows:STORE.size,maxCell,overloaded:overloaded.length}],weeklyGeography:{maxCell,overloaded,manualAuthority:true},overloaded,closed:overloaded.length===0,converted:0,m4WeekMoves:0,maxCell,manualAuthority:true}};w.__rc426ManualAudit=true;window.v92112HardCapacityClosure=w;try{globalThis.v92112HardCapacityClosure=w;v92112HardCapacityClosure=w}catch(x){}}catch(x){console.warn('RC4.34 manual hard-cap audit unavailable',x)}}
 function chainHas(fn,marker){const seen=new Set();let cur=fn;for(let i=0;i<64&&typeof cur==='function'&&!seen.has(cur);i++){if(cur[marker])return true;seen.add(cur);cur=cur.__tiBase||cur.__rc433Base||cur.__rc431Base||cur.__rc427Base||cur.__rc426Base||cur.__rc423Base||null}return false}
-function installManualFteGuard(){try{const base=window.computeFTERoutes||globalThis.computeFTERoutes;if(typeof base!=='function'||chainHas(base,'__rc426ManualOuter'))return;const w=async function(options={}){enforceStore();window.__TI_MANUAL_FTE_SYNC_ACTIVE=STORE.size>0;try{let out;if(STORE.size&&options?.scope!=='selected'&&!options?.forceFullManual){const f=ensureFTEState?.(),keys=[...TX.routeKeys];if(f?.routes){if(keys.length){for(const key of keys){const cut=key.indexOf('|');if(cut<1)continue;f.selectedSales=key.slice(0,cut);f.selectedDay=key.slice(cut+1);await base.call(this,{...options,force:true,scope:'selected',seamless:true,autoRepair:false});TX.routeKeys.delete(key)}}out=f.routes}else out=await base.call(this,{...options,autoRepair:false,repairProfile:'fast'})}else out=await base.call(this,options);enforceStore();try{const f=ensureFTEState?.();applyStoreTo(f?.routes?.finalRows);applyStoreTo(f?.finalRows);if(f?.routes){f.routes.source=(f.routes.source||'')+' • MANUAL AUTHORITY GUARDED';f.routes.manualAuthorityCount=STORE.size;f.routes.manualCapacityAuditOnly=STORE.size>0}}catch(x){}return out}finally{window.__TI_MANUAL_FTE_SYNC_ACTIVE=false}};w.__rc426ManualOuter=true;w.__rc426Base=base;w.__tiBase=base;window.computeFTERoutes=w;try{globalThis.computeFTERoutes=w;computeFTERoutes=w}catch(x){}}catch(x){console.warn('RC4.33 outer FTE guard unavailable',x)}}
+function installManualFteGuard(){try{const base=window.computeFTERoutes||globalThis.computeFTERoutes;if(typeof base!=='function'||chainHas(base,'__rc426ManualOuter'))return;const w=async function(options={}){enforceStore();window.__TI_MANUAL_FTE_SYNC_ACTIVE=STORE.size>0;try{let out;if(STORE.size&&options?.scope!=='selected'&&!options?.forceFullManual){const f=ensureFTEState?.(),keys=[...TX.routeKeys];if(f?.routes){if(keys.length){for(const key of keys){const cut=key.indexOf('|');if(cut<1)continue;f.selectedSales=key.slice(0,cut);f.selectedDay=key.slice(cut+1);await base.call(this,{...options,force:true,scope:'selected',seamless:true,autoRepair:false});TX.routeKeys.delete(key)}}out=f.routes}else out=await base.call(this,{...options,autoRepair:false,repairProfile:'fast'})}else out=await base.call(this,options);enforceStore();try{const f=ensureFTEState?.();applyStoreTo(f?.routes?.finalRows);applyStoreTo(f?.finalRows);if(f?.routes){f.routes.source=(f.routes.source||'')+' • MANUAL AUTHORITY GUARDED';f.routes.manualAuthorityCount=STORE.size;f.routes.manualCapacityAuditOnly=STORE.size>0}}catch(x){}return out}finally{window.__TI_MANUAL_FTE_SYNC_ACTIVE=false}};w.__rc426ManualOuter=true;w.__rc426Base=base;w.__tiBase=base;window.computeFTERoutes=w;try{globalThis.computeFTERoutes=w;computeFTERoutes=w}catch(x){}}catch(x){console.warn('RC4.34 outer FTE guard unavailable',x)}}
 installManualHardGuard();installManualFteGuard();
-window.v926ApplyManualEdit=applyManualEdit;window.v926UndoManualEdit=undoManual;window.__RC426_MANUAL_EDIT_AUTHORITY={build:BUILD,policy:'ATOMIC_APPLY_BEFORE_FTE__IMMUTABLE_MANUAL_STORE__FTE_SOURCE_AND_REPAIR_GUARD__MANUAL_DAY_OWNER_CYCLE_LOCK__NO_AUTO_REPAIR_ROLLBACK__CANONICAL_STATE_SYNC__FTE_FAILURE_PRESERVES_EDIT__EXPORT_WAITS_FOR_TRANSACTION',store:STORE,enforce:enforceStore,export:manualAwareExport,apply:applyManualEdit,undo:undoManual};
+window.v926ApplyManualEdit=applyManualEdit;window.v926UndoManualEdit=undoManual;window.__RC426_MANUAL_EDIT_AUTHORITY={build:BUILD,policy:'IMMUTABLE_ATOMIC_FINAL__FTE_PARITY_BEFORE_COMMIT__FAILED_DRAFT_ROLLBACK__COMMITTED_SNAPSHOT_EXPORT',store:STORE,enforce:enforceStore,export:manualAwareExport,exportJKS:manualAwareJKSExport,reconcileFinalSchedule,parity:scheduleParity,apply:applyManualEdit,undo:undoManual};
 rebind();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',rebind,{once:true});window.addEventListener('load',()=>[0,500,1800].forEach(ms=>setTimeout(rebind,ms)),{once:true});
 })();
 </script>
@@ -15930,12 +16065,12 @@ window.addEventListener('load',()=>[0,900,2300,5200].forEach(ms=>setTimeout(()=>
 (function(){
 'use strict';
 document.documentElement.dataset.rc434ReleaseExecuted='true';
-const BUILD='v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19',RELEASE='RC4.34';
+const BUILD='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',RELEASE='RC4.34';
 const apply=()=>{
   document.documentElement.dataset.rc434ApplyCount=String((Number(document.documentElement.dataset.rc434ApplyCount)||0)+1);
   try{const old=window.TI_RUNTIME||{};const caps=Object.freeze({...old.capabilities,ownerSolver:'BOUNDED_CONNECTED_PARTITION_V3',scenarioRecovery:'IDEMPOTENT_WRAPPER_CHAIN_V2'});const runtime=Object.freeze({...old,uiVersion:'RC4.34',buildId:BUILD,capabilities:caps});window.__TI_RC434_RUNTIME=runtime;if(document.documentElement.dataset.engineBuild!==BUILD)document.documentElement.dataset.engineBuild=BUILD;if(document.documentElement.dataset.tiBuild!==BUILD)document.documentElement.dataset.tiBuild=BUILD;const m=document.querySelector('meta[name="saeg-build"]');if(m&&m.content!==BUILD)m.content=BUILD;const title='Territory Intelligence Engine — RC4.34';if(document.title!==title)document.title=title;const v=document.querySelector('.ti-build-version');if(v&&v.textContent!==RELEASE)v.textContent=RELEASE;try{if(window.__SAEG_BUILD_ID!==BUILD)window.__SAEG_BUILD_ID=BUILD}catch(e){}}catch(e){document.documentElement.dataset.rc434ReleaseError=e?.message||String(e);console.error('[RC4.34 release identity]',e)}
 };
-window.__TI_RC434_CORRECTED={build:BUILD,release:RELEASE,batch:'B16_CAPACITY_BALANCED_CONNECTED_TRAFFIC',apply};
+window.__TI_RC434_CORRECTED={build:BUILD,release:RELEASE,batch:'B21_JKS_TRANSACTION_HARDENED',apply};
 apply();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});window.addEventListener('load',()=>{document.documentElement.dataset.rc434LoadHandler='true';apply();for(const ms of[0,50,250,1000,2500,5000])setTimeout(apply,ms);window.addEventListener('focus',apply);document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()})},{once:true});
 })();
 </script>
@@ -15945,7 +16080,7 @@ apply();if(document.readyState==='loading')document.addEventListener('DOMContent
 (function(){
 'use strict';
 if(window.__TI_RC434_B16_TRANSITION_AUTHORITY)return;
-const BUILD='v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19', VERSION='RC4.34', TARGET=40;
+const BUILD='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE', VERSION='RC4.34', TARGET=40;
 const A={build:BUILD,version:VERSION,installs:0,runs:0,successes:0,failures:0,repairs:0,last:null,errors:[]};
 const N=v=>Number.isFinite(Number(v))?Number(v):0;
 const U=v=>String(v==null?'':v).trim().toUpperCase();
@@ -16076,7 +16211,7 @@ install();if(document.readyState==='loading')document.addEventListener('DOMConte
 (function(){
 'use strict';
 if(window.__TI_RC434_B17_RELEASE_AUTHORITY)return;
-const BUILD='v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19',U=v=>String(v==null?'':v).trim().toUpperCase(),N=v=>Number.isFinite(Number(v))?Number(v):0,clone=x=>{try{return JSON.parse(JSON.stringify(x))}catch(e){return null}},now=()=>new Date().toISOString();
+const BUILD='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',U=v=>String(v==null?'':v).trim().toUpperCase(),N=v=>Number.isFinite(Number(v))?Number(v):0,clone=x=>{try{return JSON.parse(JSON.stringify(x))}catch(e){return null}},now=()=>new Date().toISOString();
 const A={build:BUILD,installs:0,runs:0,successes:0,failures:0,rollbacks:0,failuresByMethod:{blocking:null,traffic:null},errors:[],last:null};
 function app(){try{return typeof state!=='undefined'?state:window.state}catch(e){return window.state}}
 function workspace(){try{return window.__TI_TRAFFIC_WORKSPACE?.ensureWorkspace?.()||app()?.territoryMethodWorkspace||null}catch(e){return app()?.territoryMethodWorkspace||null}}
@@ -16134,11 +16269,85 @@ install();if(document.readyState==='loading')document.addEventListener('DOMConte
 </script>
 <!-- TI-SECTION-END TI-SEC-078 -->
 <!-- TI-SECTION-BEGIN TI-SEC-079 | MODULE M16_QA_DIAGNOSTICS | ORIGINAL-ORDINAL 79 | FINAL-AUTHORITIES __TI_RC434_B18_AUTHORITY -->
-<script id="rc434-b18-authority-report" type="application/json">{"build":"v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19","rootCauses":["AUTOMATIC_EMBEDDED_DAY_ALLOWANCE","DRAFT_AUTHORITY_COMMITTED_BEFORE_FINAL_TOPOLOGY","FRESH_REPAIR_DID_NOT_CLEAR_B17_COMMIT_FIELDS"],"policy":"ONE_CANDIDATE_ONE_VALIDATED_AUTHORITY_ONE_MAP","capacity":"ADVISORY_ONLY","topology":"AUTO_DAY_ROWS_ZERO_EMBEDDED_ALLOWANCE; OWNER_BOUNDARY_EVIDENCE_RETAINED_WHEN_CONNECTIVITY_WOULD_WORSEN","manualAuthority":"EXCLUDED_FROM_AUTOMATIC_TOPOLOGY_REWRITE"}</script>
+<script id="rc434-b18-authority-report" type="application/json">{"build":"v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE","rootCauses":["AUTOMATIC_EMBEDDED_DAY_ALLOWANCE","DRAFT_AUTHORITY_COMMITTED_BEFORE_FINAL_TOPOLOGY","FRESH_REPAIR_DID_NOT_CLEAR_B17_COMMIT_FIELDS"],"policy":"ONE_CANDIDATE_ONE_VALIDATED_AUTHORITY_ONE_MAP","capacity":"ADVISORY_ONLY","topology":"AUTO_DAY_ROWS_ZERO_EMBEDDED_ALLOWANCE; OWNER_BOUNDARY_EVIDENCE_RETAINED_WHEN_CONNECTIVITY_WOULD_WORSEN","manualAuthority":"EXCLUDED_FROM_AUTOMATIC_TOPOLOGY_REWRITE"}</script>
 <!-- TI-SECTION-END TI-SEC-079 -->
 <!-- TI-SECTION-BEGIN TI-SEC-080 | MODULE M09_TRAFFIC_GEOGRAPHY_B19 | ORIGINAL-ORDINAL 80 | FINAL-AUTHORITIES TI_TRAFFIC_DAY_AUTHORITY,__TI_RC434_B19_GEOGRAPHY -->
-<script id="rc434-b19-geography-report" type="application/json">{"build":"v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19","rootCauses":["PRINCIPAL_AXIS_SEEDS_CREATE_LONG_STRIPES","CAPACITY_REBALANCE_ALLOWED_BOUNDARY_WORSENING","COMPACTNESS_GATE_ACCEPTED_CONNECTED_TENTACLES"],"partition":"BALANCED_RECURSIVE_SINGLE_FRONTIER","capacity":"GEOGRAPHY_FIRST_ADVISORY","gate":{"boundaryRatioMax":0.16,"mixedBoundaryAllowance":"max(6, 2.5% of automatic geo rows)","automaticEmbeddedAllowance":0},"authorityOrder":["Traffic global Day partition","non-interlocking compactness gate","Owner slots inside Day","Cycle/frequency","FTE","validated candidate commit"]}</script>
-<script>window.__TI_RC434_B19_GEOGRAPHY={build:'v9.22.18_RC4_34_STRUCTURED_CORRECTED_B19',authority:'RC4.34-B19',policy:'BALANCED_RECURSIVE_SINGLE_FRONTIER__NO_CAPACITY_MOVE_WHEN_BOUNDARY_WORSENS',gate:{boundaryRatioMax:.16,mixedBoundaryRateMax:.025,automaticEmbeddedAllowance:0}};</script>
+<script id="rc434-b19-geography-report" type="application/json">{"build":"v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE","rootCauses":["PRINCIPAL_AXIS_SEEDS_CREATE_LONG_STRIPES","CAPACITY_REBALANCE_ALLOWED_BOUNDARY_WORSENING","COMPACTNESS_GATE_ACCEPTED_CONNECTED_TENTACLES"],"partition":"BALANCED_RECURSIVE_SINGLE_FRONTIER","capacity":"GEOGRAPHY_FIRST_ADVISORY","gate":{"boundaryRatioMax":0.16,"mixedBoundaryAllowance":"max(6, 2.5% of automatic geo rows)","automaticEmbeddedAllowance":0},"authorityOrder":["Traffic global Day partition","non-interlocking compactness gate","Owner slots inside Day","Cycle/frequency","FTE","validated candidate commit"]}</script>
+<script>window.__TI_RC434_B19_GEOGRAPHY={build:'v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',authority:'RC4.34-B19',policy:'BALANCED_RECURSIVE_SINGLE_FRONTIER__NO_CAPACITY_MOVE_WHEN_BOUNDARY_WORSENS',gate:{boundaryRatioMax:.16,mixedBoundaryRateMax:.025,automaticEmbeddedAllowance:0}};</script>
 <!-- TI-SECTION-END TI-SEC-080 -->
+<!-- TI-SECTION-BEGIN TI-SEC-081 | MODULE M11_MANUAL_TRANSACTION,M12_FTE_ENGINE,M14_EXPORTS | ORIGINAL-ORDINAL 81 | FINAL-AUTHORITIES __TI_RECONCILE_FINAL_SCHEDULE,__TI_FINAL_SCHEDULE_PARITY -->
+<script id="rc434-b21-jks-transaction-report" type="application/json">{"build":"v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE","rootCauses":["INCREMENTAL_FTE_FAILURE_SWALLOWED","ROUTES_FINALROWS_SYNCED_BUT_ROUTE_TREE_STALE","JKS_MANUAL_TRANSACTION_GUARD_MISSING","NO_FINAL_REVISION_AUTHORITY"],"fixes":["FTE_FAILURE_NEVER_PUBLISHES_PARTIAL_FINAL","ACTUAL_05_FINAL_SCHEDULE_PARITY_GATE","MANUAL_REVISION_TO_FTE_SOURCE_REVISION","JKS_WAITS_FOR_MANUAL_TRANSACTION","JKS_CAPTURE_PHASE_GUARD","AFFECTED_ROUTE_AUTO_REPAIR_WITH_FULL_FTE_FALLBACK","EXPORT_ONLY_SEES_LAST_VALID_COMMITTED_FINAL"],"businessContract":"WHAT_USER_SEES_IN_FINAL_WEBVIEW_EQUALS_WHAT_JKS_EXPORTS","parityTarget":{"extra":0,"missing":0,"owner":0,"portfolio":0,"day":0,"cycle":0}}</script>
+<!-- TI-SECTION-END TI-SEC-081 -->
+
+<script id="rc434-b35-immutable-final-authority">
+(function(){
+'use strict';
+const BUILD='v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE';
+const clone=v=>{try{if(typeof deepClone==='function')return deepClone(v)}catch(e){};try{return structuredClone(v)}catch(e){};return v==null?v:JSON.parse(JSON.stringify(v))};
+const text=v=>String(v??'').trim(), upper=v=>text(v).toUpperCase();
+function rows(){return (state?.editor?.rows?.length?state.editor.rows:state?.result?.rows||[]).filter(x=>x&&x.includedFinalPlan!==0&&text(x.outletCode))}
+function rowKey(x){return [text(x.outletCode),upper(x.finalType),text(x.finalPortfolio),text(x.finalOwnerCode),upper(x.routeDay),upper(x.cycle||x.finalFrequency),x.includedFinalPlan===0?0:1].join('|')}
+function fingerprint(rr=rows()){const a=(rr||[]).map(rowKey).sort();let h=2166136261;for(const s of a)for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return `${a.length}-${(h>>>0).toString(16).padStart(8,'0')}`}
+function schedule(){try{return clone(typeof fteFinalScheduleExportRows==='function'?fteFinalScheduleExportRows():window.fteFinalScheduleExportRows?.()||[])}catch(e){return[]}}
+function parity(){try{return window.__TI_FINAL_SCHEDULE_PARITY?.()}catch(e){return{pass:false,error:String(e?.message||e)}}}
+const A=window.__TI_FINAL_COMMIT_AUTHORITY=window.__TI_FINAL_COMMIT_AUTHORITY||{build:BUILD,revision:0,committed:null,draftDepth:0,publicationFrozen:false,drifts:[],history:[]};A.build=BUILD;A.drifts=A.drifts||[];A.history=A.history||[];
+function captureRuntime(){const rt=window.__SAEG_RC4?.captureRuntime?.();if(!rt)throw new Error('Final runtime capture unavailable');return clone(rt)}
+function makeSnapshot(reason){const p=parity();if(!p?.pass)throw new Error(`FINAL_COMMIT_PARITY_REQUIRED: ${p?.mismatch?.length||0} mismatch, ${p?.missing?.length||0} missing, ${p?.extras?.length||0} extra`);const rr=clone(rows()),rt=captureRuntime(),ss=schedule();return{build:BUILD,revision:A.revision+1,reason,capturedAt:new Date().toISOString(),fingerprint:fingerprint(rr),rows:rr,runtime:rt,scheduleRows:ss,parity:{pass:true,rows:p.rows||rr.length,scheduleCodes:p.scheduleCodes||0}}}
+function adoptValidatedCurrent(reason='ADOPT_VALIDATED_CURRENT'){const s=makeSnapshot(reason);A.revision=s.revision;A.committed=s;A.history.push({at:s.capturedAt,action:'COMMIT',reason,revision:s.revision,fingerprint:s.fingerprint});return clone(s)}
+function ensureCommitted(reason='ENSURE_COMMITTED'){if(!A.committed)return adoptValidatedCurrent(reason);return clone(A.committed)}
+function restoreCommitted(reason='RESTORE_COMMITTED',{render=false}={}){if(!A.committed)return null;const rt=clone(A.committed.runtime);window.__SAEG_RC4?.restoreRuntime?.(rt,{render:false});if(state?.editor?.rows)state.editor.rows=clone(A.committed.rows);if(state?.result?.rows)state.result.rows=clone(A.committed.rows);try{const f=ensureFTEState();f.finalRows=clone(A.committed.rows);if(f.routes)f.routes.finalRows=clone(A.committed.rows)}catch(e){};A.history.push({at:new Date().toISOString(),action:'RESTORE',reason,revision:A.revision});if(render)publishCommittedViews(reason);return clone(A.committed)}
+function beginDraft(reason='DRAFT'){ensureCommitted('BASELINE_BEFORE_'+reason);A.draftDepth++;A.publicationFrozen=true;A.history.push({at:new Date().toISOString(),action:'BEGIN_DRAFT',reason,revision:A.revision});return{revision:A.revision,fingerprint:A.committed?.fingerprint}}
+function commitDraft(reason='DRAFT_COMMIT'){const s=adoptValidatedCurrent(reason);A.draftDepth=Math.max(0,A.draftDepth-1);A.publicationFrozen=A.draftDepth>0;return s}
+function rollbackDraft(reason='DRAFT_ROLLBACK'){A.draftDepth=0;A.publicationFrozen=false;restoreCommitted(reason,{render:false});A.history.push({at:new Date().toISOString(),action:'ROLLBACK',reason,revision:A.revision});return clone(A.committed)}
+function publishCommittedViews(reason='PUBLISH'){if(A.publicationFrozen)return false;restoreCommitted('PRE_PUBLISH_'+reason,{render:false});try{renderResults?.()}catch(e){}try{refreshFinalResultViews?.()}catch(e){}try{populateEditorControls?.();renderEditorSidebarSafe?.()}catch(e){}try{if(state?.editorMap)drawEditorMap?.(false)}catch(e){};setTimeout(()=>assertPublished(reason+':FRAME'),0);setTimeout(()=>assertPublished(reason+':SETTLED'),180);return true}
+function assertPublished(reason='ASSERT'){if(!A.committed||A.publicationFrozen)return true;const live=fingerprint();if(live===A.committed.fingerprint)return true;const d={at:new Date().toISOString(),reason,expected:A.committed.fingerprint,actual:live};A.drifts.push(d);console.error('[B35 PUBLISH_DRIFT]',d);restoreCommitted('AUTO_RESTORE_'+reason,{render:false});return false}
+function stateView(){return{build:BUILD,revision:A.revision,fingerprint:A.committed?.fingerprint||'',live:fingerprint(),stable:!A.committed||A.committed.fingerprint===fingerprint(),draftDepth:A.draftDepth,publicationFrozen:A.publicationFrozen,drifts:clone(A.drifts),reason:A.committed?.reason||''}}
+Object.assign(A,{adoptValidatedCurrent,ensureCommitted,restoreCommitted,beginDraft,commitDraft,rollbackDraft,publishCommittedViews,assertPublished,state:stateView,fingerprint});
+
+// Manual transaction isolation: keep publication frozen until FTE + parity has committed.
+function wrapManual(name){const base=window[name];if(typeof base!=='function'||base.__b35Atomic)return;const w=async function(){beginDraft(name);try{const out=await base.apply(this,arguments);if(out?.committed){commitDraft(name+'_COMMIT');publishCommittedViews(name+'_COMMIT')}else rollbackDraft(name+'_REJECTED');return out}catch(e){rollbackDraft(name+'_ERROR');throw e}};w.__b35Atomic=true;w.__tiBase=base;window[name]=w;try{globalThis[name]=w}catch(e){};if(name==='v926ApplyManualEdit')try{window.bulkApply=w}catch(e){};if(name==='v926UndoManualEdit')try{window.undoEditor=w}catch(e){}}
+wrapManual('v926ApplyManualEdit');wrapManual('v926UndoManualEdit');
+
+// Export is a read-only sandbox against the committed Final. Legacy workbook builders may mutate
+// global state internally, but none of those writes survive the export boundary.
+const E=window.__TI_FINAL_EXPORT_AUTHORITY||{};const legacyExcel=E.exportExcel,legacyJks=E.exportJKS;
+function exportCapture(){ensureCommitted('EXPORT_CAPTURE');restoreCommitted('EXPORT_CAPTURE',{render:false});const c=clone(A.committed);return{build:BUILD,capturedAt:new Date(c.capturedAt),runtime:clone(c.runtime),finalRows:clone(c.rows),scheduleRows:clone(c.scheduleRows),context:{method:/TRAFFIC/i.test(String(state?.editor?.autoMode||state?.editor?.territorySummary?.method||''))?'Traffic':'Blocking',b2cMpp:new Set(c.rows.filter(x=>upper(x.finalType)==='B2C').map(x=>text(x.finalPortfolio))).size,saepMpp:new Set(c.rows.filter(x=>upper(x.finalType)==='SAEP').map(x=>text(x.finalPortfolio))).size},fingerprint:c.fingerprint,source:'COMMITTED_FINAL_AUTHORITY'}}
+async function withSnapshot(job){if(window.__TI_MANUAL_EDIT_TX?.promise)await window.__TI_MANUAL_EDIT_TX.promise;ensureCommitted('EXPORT_PREFLIGHT');const before=clone(A.committed);restoreCommitted('EXPORT_SANDBOX_START',{render:false});try{return await job(exportCapture())}finally{A.committed=before;A.revision=before.revision;restoreCommitted('EXPORT_SANDBOX_FINALLY',{render:false});publishCommittedViews('EXPORT_SANDBOX_FINALLY')}}
+async function snapshotExportExcel(){return withSnapshot(async()=>{if(typeof legacyExcel!=='function')throw new Error('Legacy Excel workbook builder unavailable');return legacyExcel.apply(this,arguments)})}
+async function snapshotExportJKS(){return withSnapshot(async()=>{if(typeof legacyJks!=='function')throw new Error('JKS workbook builder unavailable');return legacyJks.apply(this,arguments)})}
+Object.assign(E,{build:BUILD,capture:exportCapture,withSnapshot,snapshotExportExcel,snapshotExportJKS});
+// Stable fields cannot be overwritten by delayed legacy binders.
+try{Object.defineProperty(E,'exportExcel',{configurable:false,enumerable:true,get:()=>snapshotExportExcel,set:()=>{}})}catch(e){E.exportExcel=snapshotExportExcel}
+try{Object.defineProperty(E,'exportJKS',{configurable:false,enumerable:true,get:()=>snapshotExportJKS,set:()=>{}})}catch(e){E.exportJKS=snapshotExportJKS}
+window.__TI_FINAL_EXPORT_AUTHORITY=E;
+function lockExports(reason='LOCK'){
+  const tx=window.__TI_MANUAL_EDIT_TX;
+  const ex=async function(){if(tx?.promise)await tx.promise;return snapshotExportExcel.apply(this,arguments)};
+  const jk=async function(){if(tx?.promise)await tx.promise;return snapshotExportJKS.apply(this,arguments)};
+  ex.__b35Final=true;jk.__b35Final=true;
+  window.exportExcel=ex;window.exportJKSFinal=jk;try{globalThis.exportExcel=ex;globalThis.exportJKSFinal=jk}catch(e){}
+  if(window.__RC426_MANUAL_EDIT_AUTHORITY){window.__RC426_MANUAL_EDIT_AUTHORITY.export=ex;window.__RC426_MANUAL_EDIT_AUTHORITY.exportJKS=jk}
+  for(const b of document.querySelectorAll('#btnExcel,#editorExportExcelTop,#btnExport'))b.onclick=ex;const j=document.querySelector('#btnJKSFinal');if(j)j.onclick=jk;
+  window.__TI_B35_EXPORT_LOCK={build:BUILD,reason,at:new Date().toISOString(),excel:true,jks:true};return true
+}
+window.__TI_B35_LOCK_FINAL_EXPORT=lockExports;
+// Final capture-phase guard wins even if a legacy onclick is restored later.
+document.addEventListener('click',e=>{const b=e.target?.closest?.('#btnExcel,#editorExportExcelTop,#btnExport,#btnJKSFinal');if(!b)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();(b.id==='btnJKSFinal'?snapshotExportJKS:snapshotExportExcel)().catch(x=>{console.error('[B35 export]',x);alert('Export final gagal: '+(x?.message||x))})},true);
+function identity(){document.documentElement.dataset.engineBuild=BUILD;window.__SAEG_BUILD_ID=BUILD;const m=document.querySelector('meta[name="saeg-build"]');if(m)m.content=BUILD;const b=document.querySelector('.ti-build-version');if(b){b.textContent='RC4.34 B35';b.title='Build '+BUILD}}
+identity();lockExports('PARSE');
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{identity();lockExports('DOM')},{once:true});
+window.addEventListener('load',()=>{[0,300,1000,2500,7000,12000].forEach(ms=>setTimeout(()=>{identity();lockExports('POST_LOAD_'+ms)},ms))},{once:true});
+window.__TI_B35_FINAL_AUTHORITY={build:BUILD,policy:'IMMUTABLE_SNAPSHOTS__RENDER_PURE__ATOMIC_FINAL_COMMIT__READ_ONLY_EXPORT_SANDBOX',commit:A,export:E};
+})();
+</script>
+<script id="rc434-b35-report" type="application/json">{"build":"v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE","root_causes_fixed":["LIVE_REFERENCE_MPP_SNAPSHOT","LIVE_REFERENCE_CANDIDATE_RUNTIME","LIVE_REFERENCE_TERRITORY_SCENARIO","RENDER_INIT_REBUILT_BUSINESS_STATE","EDITOR_RESULT_ARRAY_ALIAS","NON_ISOLATED_MANUAL_PUBLICATION","EXPORT_MUTATED_GLOBAL_FINAL_STATE","DELAYED_LEGACY_EXPORT_REBIND"],"acceptance":"FINAL_WEBVIEW_INTERNAL_FTE_JKS_MUST_SHARE_COMMITTED_FINAL_AUTHORITY"}</script>
+
+<script id="rc434-b37-report" type="application/json">{"build":"v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE","additional_root_cause_fixed":["V3_STANDALONE_EDITOR_FTE_REFERENCE_ALIAS","V3_STANDALONE_SCENARIO_REFERENCE_ALIAS","V4_STANDALONE_EDITOR_FTE_REFERENCE_ALIAS","V4_STANDALONE_SCENARIO_REFERENCE_ALIAS","V4_UIFLOW_LAST_VALID_SCENARIO_ALIAS"],"release_gate":"REAL_PALOPO_PARITY_ZERO__MANUAL_ATOMIC__FTE_FAILURE_ROLLBACK__JKS_SERIALIZATION__STANDALONE_DETACHED"}</script>
+<script>window.__TI_B37_RELEASE={build:'v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',policy:'NO_SHARED_MUTABLE_FINAL_AUTHORITIES'};</script>
+<script id="rc434-b37-lazy-release">
+window.__TI_B37_RELEASE=Object.freeze({build:'v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE',policy:'NO_SHARED_MUTABLE_FINAL_AUTHORITIES',standaloneBoot:'LAZY_RENDER_ON_DEMAND'});
+</script>
+
+<script id="rc434-b40-manual-assign-report" type="application/json">{"build":"v9.22.36_RC4_34_B40_1_MANUAL_ASSIGN_VIEWPORT_STABLE","rootCausesFixed":["UI_CAPTURE_BYPASSED_PUBLIC_ATOMIC_MANUAL_AUTHORITY","LOCAL_EDIT_USED_SEQUENTIAL_WRAPPED_FTE_CALLS","LOCAL_VALIDATION_FAILURE_ESCALATED_TO_FULL_FTE","GLOBAL_PARITY_MISMATCH_COULD_FORCE_UNRELATED_RECOMPUTE"],"manualSync":"TARGETED_AFFECTED_ROUTE_TREE_PLUS_BOUNDED_PARITY_REPAIR","fullFteEscalation":"DISABLED_FOR_LOCAL_MANUAL_EDIT","exportContract":"COMMITTED_FINAL_ONLY"}</script>
 </body>
 </html>

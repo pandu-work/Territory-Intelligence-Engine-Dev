@@ -16,8 +16,8 @@ Use this before pushing to GitHub, especially before making the repo public.
 ## Automatic scan summary
 
 - Risk level: HIGH
-- Input file: Territory_Intelligence_Engine_RC4_34_PERFECT_STRUCTURED_FINAL.html
-- Input size: 5.4 MB
+- Input file: Territory-Intelligence-Engine-RC4.34-B40.1-Viewport-Stable.html
+- Input size: 5.5 MB
 - fetch(): 0
 - XMLHttpRequest: 0
 - axios: 0

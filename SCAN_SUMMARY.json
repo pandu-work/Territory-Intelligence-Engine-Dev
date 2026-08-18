@@ -1,8 +1,8 @@
 {
-  "inputFile": "Territory_Intelligence_Engine_RC4_34_PERFECT_STRUCTURED_FINAL.html",
-  "inputBytes": 5713609,
-  "inputSize": "5.4 MB",
-  "generatedAt": "2026-08-04T06:07:24.456Z",
+  "inputFile": "Territory-Intelligence-Engine-RC4.34-B40.1-Viewport-Stable.html",
+  "inputBytes": 5746417,
+  "inputSize": "5.5 MB",
+  "generatedAt": "2026-08-18T05:55:47.236Z",
   "riskLevel": "high",
   "score": 5,
   "hits": {
@@ -14,8 +14,8 @@
     "google": 0,
     "externalUrls": 50,
     "inlineBase64": 2,
-    "scriptTags": 74,
-    "styleTags": 45
+    "scriptTags": 81,
+    "styleTags": 46
   },
   "foundTerms": [
     "NABATI",
@@ -91,7 +91,7 @@
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sheetMetadata"
   ],
   "hasLikelyEmbeddedData": true,
-  "project": "territory-intelligence-engine-rc4-34-perfect-structured-final",
+  "project": "territory-intelligence-engine-rc4-34-b40-1-viewport-stable",
   "visibility": "private",
   "notes": ""
 }
